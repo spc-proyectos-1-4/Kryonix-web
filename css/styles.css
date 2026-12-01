@@ -765,9 +765,11 @@ a:hover { color: var(--azul-oscuro); }
 .ventana--3d { perspective: 1600px; animation: aparecer-3d 1s var(--curva) .1s backwards; }
 .ventana--3d .ventana__marco {
   position: relative;
-  transform: rotateY(var(--giro-y, -12deg)) rotateX(var(--giro-x, 5deg));
+  /* Mismas funciones (y en el mismo orden) que en el estado "desplegada": así el navegador
+     puede animar de uno a otro girando cada eje, sin saltos raros */
+  transform: rotateX(var(--giro-x, 5deg)) rotateY(var(--giro-y, -12deg)) rotateZ(0deg) scale(1);
   transform-style: preserve-3d;          /* los hijos también viven en 3D (pueden ir "delante") */
-  transition: transform .7s var(--curva);
+  transition: transform .9s var(--curva);
   box-shadow: 30px 40px 70px -10px rgba(14, 23, 38, .30);
 }
 .ventana--3d .ventana__contenido { transform-style: preserve-3d; }
@@ -792,6 +794,7 @@ a:hover { color: var(--azul-oscuro); }
   line-height: 1.3;
   box-shadow: 0 20px 40px rgba(14, 23, 38, .28), 0 0 0 1px rgba(14, 23, 38, .06);
   transform: translateZ(70px);
+  transition: transform .9s var(--curva) .3s;
   /* "translate" (sin transform) es una propiedad aparte: así podemos animarla
      sin pisar el translateZ de arriba */
   animation: flotar 5s ease-in-out 1.2s infinite, aparecer-aviso .6s var(--curva-rebote) .9s backwards;
@@ -1331,3 +1334,161 @@ body .revelar.visible { opacity: 1; transform: none; }
 /* En el móvil el donut y su leyenda van uno encima de otro: la caja crece con ellos */
 .grafica--donut { height: auto; min-height: 260px; }
 .donut3d__leyenda .donut3d__total { display: block; }
+
+/* =========================================================================
+   11. MAQUETA DE LA PORTADA: MÁS CONTENIDO Y DESPIECE EN 3D
+   ========================================================================= */
+.ventana__barra { display: flex; align-items: center; min-height: 34px; padding: 0 2px 10px; }
+.ventana__barra .ventana__puntos { padding: 4px; }
+.ventana--3d { position: relative; }
+.ventana__boton {
+  position: absolute; top: 12px; right: 14px; z-index: 5;
+  display: inline-flex; align-items: center; gap: 6px;
+  min-height: 34px;
+  padding: 5px 12px;
+  border: 1px solid #334155;
+  border-radius: 999px;
+  background: #1B263B;
+  color: #E2E8F0;
+  font: 600 .8rem var(--fuente-texto);
+  cursor: pointer;
+  transition: background-color .2s ease, color .2s ease, border-color .2s ease;
+}
+.ventana__boton svg { width: 16px; height: 16px; }
+.ventana__boton:hover,
+.ventana__boton[aria-pressed="true"] { background: var(--ambar); border-color: var(--ambar); color: var(--tinta); }
+.ventana__pista { display: block; margin-top: 4px; color: var(--ambar-texto); font-weight: 600; }
+
+/* Contenido: menú lateral a la izquierda y la parte principal a la derecha */
+.ventana--3d .ventana__contenido {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 14px;
+  padding: 14px;
+}
+.app__menu { display: flex; flex-direction: column; gap: 4px; padding: 6px; border-radius: 10px; background: var(--fondo); }
+.app__menu li { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 8px; font-size: .78rem; font-weight: 600; color: var(--tinta-suave); }
+.app__menu li.activo { background: var(--tinta); color: var(--blanco); }
+.app__menu svg { flex: none; width: 16px; height: 16px; }
+.app__principal { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.app__fila { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.app__tarjeta { display: flex; flex-direction: column; gap: 3px; padding: 10px 12px; border: 1px solid var(--borde); border-radius: 10px; background: var(--blanco); }
+.app__titulo { font-size: .72rem; font-weight: 600; color: var(--tinta-suave); }
+.app__cifra { font: 700 1.15rem var(--fuente-titulos); }
+.mini-barras { display: flex; align-items: flex-end; gap: 5px; height: 44px; margin-top: 4px; }
+.mini-barras span { flex: 1; height: var(--h); border-radius: 3px 3px 1px 1px; background: var(--azul); }
+.mini-barras span:nth-child(5) { background: var(--ambar); }
+.mini-citas { display: flex; flex-direction: column; gap: 5px; margin-top: 3px; font-size: .72rem; color: var(--tinta-suave); line-height: 1.3; }
+.mini-citas b { margin-right: 4px; color: var(--tinta); }
+.ventana--3d .ordenes li { padding: 8px 12px; }
+.ventana--3d .ventana__kpis strong { font-size: 1.4rem; }
+
+@media (max-width: 560px) {
+  .app__menu span { display: none; }      /* en el móvil, el menú solo con iconos */
+  .app__menu li { padding: 7px; }
+  .ventana--3d .ventana__contenido { gap: 10px; padding: 10px; }
+  .ventana--3d .ventana__contenido .ordenes li:nth-child(3),
+  .capa--citas,
+  .ventana__producto { display: none; }   /* en el móvil quitamos lo que no cabe */
+  .app__fila { grid-template-columns: 1fr; }
+  .ventana__boton { top: 8px; right: 10px; }
+}
+
+/* Para que las capas puedan separarse en 3D, toda la cadena de padres
+   tiene que "conservar el 3D" (preserve-3d). Si uno no lo tiene, aplasta a sus hijos */
+.ventana--3d .ventana__contenido,
+.ventana--3d .app__principal,
+.ventana--3d .app__fila,
+.ventana--3d .ventana__contenido .ordenes { transform-style: preserve-3d; }
+
+/* Todas las capas se mueven con la misma curva. --d es un pequeño retraso
+   distinto para cada una: así se separan en cascada y no todas a la vez */
+.ventana--3d .app__menu,
+.ventana--3d .capa,
+.ventana--3d .ventana__contenido .ordenes li {
+  transition: transform .9s var(--curva), box-shadow .9s var(--curva);
+  transition-delay: var(--d, 0s);
+}
+.ventana--3d .app__menu { --d: 0s; }
+.ventana--3d .capa--cabecera { --d: .04s; }
+.ventana--3d .capa--kpis { --d: .08s; }
+.ventana--3d .capa--grafica { --d: .12s; }
+.ventana--3d .capa--citas { --d: .16s; }
+.ventana--3d .ventana__contenido .ordenes li:nth-child(1) { --d: .2s; }
+.ventana--3d .ventana__contenido .ordenes li:nth-child(2) { --d: .24s; }
+.ventana--3d .ventana__contenido .ordenes li:nth-child(3) { --d: .28s; }
+
+/* Estado DESPLEGADO: la ventana se tumba (rotateX) y gira (rotateZ) como un plano,
+   y cada capa sube a su altura (translateZ). --giro-*-d lo pone el JS con el ratón */
+.ventana--3d.desplegada .ventana__marco {
+  transform: rotateX(calc(44deg + var(--giro-x-d, 0deg))) rotateY(0deg) rotateZ(calc(-28deg + var(--giro-y-d, 0deg))) scale(.8);
+}
+/* En el móvil hay menos ancho: menos giro y más pequeño, para que no se salga */
+@media (max-width: 560px) {
+  .ventana--3d.desplegada .ventana__marco { transform: rotateX(40deg) rotateY(0deg) rotateZ(-20deg) scale(.7); }
+}
+.ventana--3d.desplegada .app__menu { transform: translateZ(30px); box-shadow: 0 18px 26px rgba(14, 23, 38, .25); }
+.ventana--3d.desplegada .capa--cabecera { transform: translateZ(25px); }
+.ventana--3d.desplegada .capa--kpis { transform: translateZ(65px); }
+.ventana--3d.desplegada .capa--grafica { transform: translateZ(100px); box-shadow: 0 26px 34px rgba(14, 23, 38, .28); }
+.ventana--3d.desplegada .capa--citas { transform: translateZ(85px); box-shadow: 0 22px 30px rgba(14, 23, 38, .25); }
+.ventana--3d.desplegada .ventana__contenido .ordenes li { box-shadow: 0 14px 22px rgba(14, 23, 38, .2); }
+.ventana--3d.desplegada .ventana__contenido .ordenes li:nth-child(1) { transform: translateZ(55px); }
+.ventana--3d.desplegada .ventana__contenido .ordenes li:nth-child(2) { transform: translateZ(45px); }
+.ventana--3d.desplegada .ventana__contenido .ordenes li:nth-child(3) { transform: translateZ(35px); }
+.ventana--3d.desplegada .ventana__aviso { transform: translateZ(150px); }
+/* Los KPI, además de subir, se separan un poco entre sí */
+.ventana--3d .ventana__kpis { transform-style: preserve-3d; }
+.ventana--3d .ventana__kpis div { transition: transform .9s var(--curva) .1s; }
+.ventana--3d.desplegada .ventana__kpis div { box-shadow: 0 16px 24px rgba(14, 23, 38, .22); background: var(--blanco); }
+.ventana--3d.desplegada .ventana__kpis .aviso { background: #FFF4E8; transform: translateZ(30px); }
+
+/* =========================================================================
+   12. DEMO: LOS PANELES SE VOLTEAN EN 3D AL CAMBIAR
+   El JS quita y vuelve a poner .demo--cambia: así la animación se repite cada vez.
+   ========================================================================= */
+.kpis, .demo__fila { perspective: 1200px; }
+.demo--cambia .kpi { animation: kpi-voltea .75s var(--curva) backwards; animation-delay: calc(var(--i, 0) * 70ms); }
+.demo--cambia .caja { animation: caja-voltea .85s var(--curva) .12s backwards; transform-origin: 50% 0; }
+.demo--cambia .caja--lista { animation-delay: .24s; }
+.demo--cambia .demo__pregunta { animation: pregunta-entra .5s var(--curva) backwards; }
+@keyframes kpi-voltea { from { transform: rotateY(-95deg) translateZ(30px); opacity: 0; } }
+@keyframes caja-voltea { from { transform: rotateX(-80deg); opacity: 0; } }
+@keyframes pregunta-entra { from { transform: translateY(12px); opacity: 0; } }
+
+/* =========================================================================
+   13. PLANES EN 3D AL PASAR EL CURSOR
+   La tarjeta se inclina hacia el ratón (--rx/--ry los pone el JS) y sus partes
+   (título, precio, botón) "salen" a distintas alturas con translateZ.
+   perspective() dentro del transform: cada tarjeta tiene su propio punto de vista.
+   ========================================================================= */
+.plan {
+  position: relative;
+  transform-style: preserve-3d;
+  transition: transform .25s ease-out, box-shadow .35s var(--curva);
+}
+.plan:hover {
+  z-index: 2;
+  transform: perspective(900px) translateY(-10px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) scale(1.03);
+  box-shadow: 0 40px 60px -22px rgba(14, 23, 38, .35);
+}
+.plan--destacado:hover { box-shadow: 0 40px 60px -18px rgba(31, 95, 224, .6); }
+.plan > * { transition: transform .35s var(--curva); }
+.plan:hover h3, .plan:hover .insignia { transform: translateZ(30px); }
+.plan:hover .plan__precio { transform: translateZ(45px); }
+.plan:hover .lista-check { transform: translateZ(15px); }
+.plan:hover .boton { transform: translateZ(30px); }
+.plan:hover .boton:hover { transform: translateZ(30px) translateY(-2px); }
+/* Brillo que sigue al ratón (--mx/--my): un degradado circular encima de la tarjeta */
+.plan::after {
+  content: "";
+  position: absolute; inset: 0;
+  border-radius: inherit;
+  pointer-events: none;                 /* que no "tape" los clics del botón */
+  background: radial-gradient(360px circle at var(--mx, 50%) var(--my, 0%), var(--brillo, rgba(31, 95, 224, .10)), transparent 45%);
+  opacity: 0;
+  transition: opacity .3s ease;
+}
+.plan:hover::after { opacity: 1; }
+.plan--destacado { --brillo: rgba(255, 255, 255, .16); }
+.plan--auto { --brillo: rgba(240, 138, 36, .16); }

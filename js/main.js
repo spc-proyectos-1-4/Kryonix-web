@@ -311,7 +311,11 @@ function iniciarDemo() {
     const boton = crear('button', 'pildora', panel.nombre);
     boton.type = 'button';
     boton.dataset.panel = clave;
-    boton.addEventListener('click', () => { estado.panel = clave; dibujar(); });
+    boton.addEventListener('click', () => {
+      if (estado.panel === clave) return;
+      estado.panel = clave;
+      dibujar(true);   // true = con la animación 3D de cambio de panel
+    });
     contenedorPaneles.appendChild(boton);
   });
 
@@ -319,8 +323,19 @@ function iniciarDemo() {
     boton.addEventListener('click', () => { estado.periodo = boton.dataset.periodo; dibujar(); });
   });
 
-  function dibujar() {
+  const demo = document.querySelector('.demo');
+
+  function dibujar(animar = false) {
     const p = PANELES[estado.panel];
+
+    // Animación de cambio: quitamos la clase, forzamos al navegador a "darse cuenta"
+    // (leer offsetWidth lo obliga a recalcular) y la volvemos a poner. Sin ese paso
+    // intermedio, la animación CSS no se repetiría.
+    if (animar && !reducirMovimiento()) {
+      demo.classList.remove('demo--cambia');
+      void demo.offsetWidth;
+      demo.classList.add('demo--cambia');
+    }
     const semana = estado.periodo === 'semana';
 
     // Botones: marcamos el activo
@@ -335,8 +350,9 @@ function iniciarDemo() {
     el.aviso.textContent = p.aviso;
 
     // KPIs: replaceChildren() vacía el contenedor y mete los nuevos elementos
-    el.kpis.replaceChildren(...p.kpis.map((k) => {
+    el.kpis.replaceChildren(...p.kpis.map((k, i) => {
       const tarjeta = crear('div', 'kpi');
+      tarjeta.style.setProperty('--i', i);   // posición: cada KPI se voltea un poco después
       const clase = k.up === true ? 'kpi__cambio kpi__cambio--sube' : k.up === false ? 'kpi__cambio kpi__cambio--baja' : 'kpi__cambio';
       tarjeta.append(
         crear('div', 'kpi__etiqueta', k.l),
@@ -660,27 +676,79 @@ function iniciarFormulario() {
 
 /* -------------------------------------------------------------------------
    7. MAQUETA EN 3D DE LA PORTADA
-   La ventana gira un poco siguiendo al ratón. Solo en ordenador (con ratón):
-   en el móvil no hay "ratón encima", así que se queda con su giro inicial.
+   - Con ratón: la ventana gira un poco siguiendo al cursor y, si lo dejas
+     encima un momento, se "despieza" en 3D (clase .desplegada).
+   - Botón «Ver en 3D»: despliega y la deja así hasta volver a pulsarlo.
+     Es la forma de verlo en el móvil, donde no hay "ratón encima".
    ------------------------------------------------------------------------- */
 function iniciarVentana3D() {
   const figura = document.querySelector('.ventana--3d');
-  const conRaton = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
-  if (!figura || !conRaton || reducirMovimiento()) return;
+  if (!figura) return;
   const marco = figura.querySelector('.ventana__marco');
+  const boton = figura.querySelector('.ventana__boton');
+  const textoBoton = figura.querySelector('.ventana__boton-texto');
+
+  let fijada = false;   // true si se ha pulsado el botón: no se pliega al quitar el ratón
+  let espera = null;    // temporizador para no desplegar si el ratón solo "pasa de largo"
+
+  const desplegar = (si) => figura.classList.toggle('desplegada', si);
+
+  boton.addEventListener('click', () => {
+    fijada = !fijada;
+    desplegar(fijada);
+    boton.setAttribute('aria-pressed', String(fijada));
+    textoBoton.textContent = fijada ? 'Montar' : 'Ver en 3D';
+  });
+
+  const conRaton = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+  if (!conRaton || reducirMovimiento()) return;
+
+  figura.addEventListener('pointerenter', () => {
+    espera = setTimeout(() => desplegar(true), 250);   // 250 ms encima = quiere verlo
+  });
 
   figura.addEventListener('pointermove', (evento) => {
     const caja = figura.getBoundingClientRect();
     // Posición del ratón de -0,5 (izquierda/arriba) a 0,5 (derecha/abajo)
     const x = (evento.clientX - caja.left) / caja.width - 0.5;
     const y = (evento.clientY - caja.top) / caja.height - 0.5;
+    // Giro normal (ventana montada)
     marco.style.setProperty('--giro-y', `${x * 14}deg`);
     marco.style.setProperty('--giro-x', `${-y * 10}deg`);
+    // Giro en el despiece: más amplio, para "rodear" las capas con el ratón
+    marco.style.setProperty('--giro-y-d', `${x * 30}deg`);
+    marco.style.setProperty('--giro-x-d', `${-y * 12}deg`);
   });
-  // Al salir, quitamos las variables y vuelve al giro inicial del CSS
+
   figura.addEventListener('pointerleave', () => {
-    marco.style.removeProperty('--giro-y');
-    marco.style.removeProperty('--giro-x');
+    clearTimeout(espera);
+    if (!fijada) desplegar(false);
+    ['--giro-y', '--giro-x', '--giro-y-d', '--giro-x-d'].forEach((v) => marco.style.removeProperty(v));
+  });
+}
+
+/* -------------------------------------------------------------------------
+   7b. PLANES EN 3D
+   Al mover el ratón por un plan, calculamos hacia dónde inclinarlo y dónde
+   poner el brillo. El CSS hace el resto con esas variables.
+   ------------------------------------------------------------------------- */
+function iniciarPlanes3D() {
+  const conRaton = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+  if (!conRaton || reducirMovimiento()) return;
+
+  document.querySelectorAll('.plan').forEach((plan) => {
+    plan.addEventListener('pointermove', (evento) => {
+      const caja = plan.getBoundingClientRect();
+      const x = (evento.clientX - caja.left) / caja.width;    // 0 a 1
+      const y = (evento.clientY - caja.top) / caja.height;
+      plan.style.setProperty('--ry', `${(x - 0.5) * 16}deg`);   // ratón a la derecha → gira hacia la derecha
+      plan.style.setProperty('--rx', `${(0.5 - y) * 12}deg`);   // ratón arriba → se inclina hacia arriba
+      plan.style.setProperty('--mx', `${x * 100}%`);
+      plan.style.setProperty('--my', `${y * 100}%`);
+    });
+    plan.addEventListener('pointerleave', () => {
+      ['--rx', '--ry', '--mx', '--my'].forEach((v) => plan.style.removeProperty(v));
+    });
   });
 }
 
@@ -845,6 +913,7 @@ iniciarDemo();
 iniciarPrecios();
 iniciarFormulario();
 iniciarVentana3D();
+iniciarPlanes3D();
 iniciarRevelado();
 iniciarCabecera();
 iniciarCalculadora();

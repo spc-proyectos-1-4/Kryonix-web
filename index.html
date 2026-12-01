@@ -78,29 +78,75 @@
         </div>
 
         <!-- Maqueta de la app hecha con HTML y CSS (no es una imagen: pesa menos y se ve nítida) -->
-        <!-- .ventana--3d: la maqueta aparece girada en 3D y se endereza al pasar el ratón (ver CSS y JS) -->
+        <!-- MAQUETA DE LA APP EN 3D
+             Hecha con HTML y CSS (no es una imagen). Cada bloque es una "capa":
+             - Normal: la ventana está un poco girada y sigue al ratón.
+             - Desplegada (clase .desplegada): la ventana se tumba y las capas se separan
+               hacia arriba, como un despiece. Se activa al pasar el ratón o con el botón
+               (en el móvil, con el botón). El movimiento lo hace el CSS; el JS solo pone la clase. -->
         <figure class="ventana ventana--3d">
+          <!-- El botón va FUERA de la ventana: así no gira con ella y siempre se puede pulsar.
+               aria-pressed le dice al lector de pantalla si está "activado" -->
+          <button class="ventana__boton" type="button" aria-pressed="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 2 7l10 5 10-5-10-5z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg>
+            <span class="ventana__boton-texto">Ver en 3D</span>
+          </button>
           <div class="ventana__marco">
-            <div class="ventana__puntos" aria-hidden="true"><span></span><span></span><span></span></div>
-            <div class="ventana__contenido">
-              <div class="ventana__cabecera">
-                <strong>Órdenes de hoy</strong>
-                <span class="ventana__producto">Kryonix Taller</span>
-              </div>
-              <div class="ventana__kpis">
-                <div><span>En taller</span><strong>7</strong></div>
-                <div><span>Listas</span><strong>3</strong></div>
-                <div class="aviso"><span>Piezas bajo mínimo</span><strong>2</strong></div>
-              </div>
-              <ul class="ordenes">
-                <li><div><strong>Seat Ibiza 1.0 TSI</strong><span>Cambio de pastillas y discos</span></div><span class="estado estado--curso">En curso</span></li>
-                <li><div><strong>Renault Clio dCi</strong><span>Revisión de 60.000 km</span></div><span class="estado estado--lista">Lista</span></li>
-                <li><div><strong>Toyota Corolla Hybrid</strong><span>Diagnosis testigo motor</span></div><span class="estado estado--espera">Esperando pieza</span></li>
-                <li><div><strong>Ford Focus</strong><span>Presupuesto embrague</span></div><span class="estado estado--presu">Presupuesto</span></li>
-              </ul>
+            <div class="ventana__barra">
+              <div class="ventana__puntos" aria-hidden="true"><span></span><span></span><span></span></div>
             </div>
-            <!-- Aviso flotante: decorativo (aria-hidden), enseña de un vistazo qué es una automatización.
-                 En el CSS lo "adelantamos" en 3D con translateZ para que parezca flotar delante de la ventana -->
+            <!-- La maqueta es una imagen de ejemplo: aria-hidden para que el lector de pantalla
+                 no lea decenas de datos inventados; el pie de foto ya explica qué es -->
+            <div class="ventana__contenido" aria-hidden="true">
+              <ul class="app__menu">
+                  <li class="activo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg><span>Inicio</span></li>
+                  <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg><span>Órdenes</span></li>
+                  <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/></svg><span>Clientes</span></li>
+                  <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Citas</span></li>
+                  <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8 12 3 3 8l9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/></svg><span>Stock</span></li>
+                  <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 6-6"/></svg><span>Paneles</span></li>
+              </ul>
+
+              <div class="app__principal">
+                <div class="ventana__cabecera capa capa--cabecera">
+                  <strong>Órdenes de hoy</strong>
+                  <span class="ventana__producto">Kryonix Taller</span>
+                </div>
+
+                <div class="ventana__kpis capa capa--kpis">
+                  <div><span>En taller</span><strong>7</strong></div>
+                  <div><span>Listas</span><strong>3</strong></div>
+                  <div class="aviso"><span>Piezas bajo mínimo</span><strong>2</strong></div>
+                </div>
+
+                <div class="app__fila">
+                  <div class="app__tarjeta capa capa--grafica">
+                    <span class="app__titulo">Facturado esta semana</span>
+                    <strong class="app__cifra">4.260 €</strong>
+                    <!-- --h: altura de cada barra en %, la usa el CSS -->
+                    <div class="mini-barras">
+                      <span style="--h: 58%"></span><span style="--h: 79%"></span><span style="--h: 48%"></span>
+                      <span style="--h: 88%"></span><span style="--h: 100%"></span><span style="--h: 28%"></span>
+                    </div>
+                  </div>
+                  <div class="app__tarjeta capa capa--citas">
+                    <span class="app__titulo">Próximas citas</span>
+                    <ul class="mini-citas">
+                      <li><b>10:30</b> Seat León · ITV</li>
+                      <li><b>12:00</b> Kia Ceed · Aceite</li>
+                      <li><b>16:30</b> Golf · Frenos</li>
+                    </ul>
+                  </div>
+                </div>
+
+                <ul class="ordenes capa capa--ordenes">
+                  <li><div><strong>Seat Ibiza 1.0 TSI</strong><span>Cambio de pastillas y discos</span></div><span class="estado estado--curso">En curso</span></li>
+                  <li><div><strong>Renault Clio dCi</strong><span>Revisión de 60.000 km</span></div><span class="estado estado--lista">Lista</span></li>
+                  <li><div><strong>Toyota Corolla Hybrid</strong><span>Diagnosis testigo motor</span></div><span class="estado estado--espera">Esperando pieza</span></li>
+                </ul>
+              </div>
+            </div>
+            <!-- Aviso flotante: decorativo. En 3D va por delante de todo -->
             <div class="ventana__aviso" aria-hidden="true">
               <span class="ventana__aviso-icono">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
@@ -109,7 +155,7 @@
               <span class="ventana__aviso-boton">Confirmar</span>
             </div>
           </div>
-          <figcaption>Así es Kryonix Taller, nuestro software para talleres mecánicos. Datos de ejemplo.</figcaption>
+          <figcaption>Así es Kryonix Taller, nuestro software para talleres mecánicos. Datos de ejemplo. <span class="ventana__pista">Pasa el ratón o pulsa «Ver en 3D» para desmontarlo.</span></figcaption>
         </figure>
       </div>
     </section>
