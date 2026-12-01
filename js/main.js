@@ -41,18 +41,87 @@ function iniciarMenu() {
    2. PESTAÑAS DE PRODUCTOS
    Todos los paneles están en el HTML; aquí solo mostramos uno y ocultamos el resto
    con el atributo "hidden". También se pueden manejar con las flechas del teclado.
+
+   Animación (si la persona no ha pedido "reducir movimiento"):
+   - Un fondo oscuro (.pestanas__indicador) se desliza hasta la pestaña elegida.
+   - El panel actual gira y sale como la cara de un cubo (clase .sale) y,
+     cuando termina, el nuevo entra girando desde el otro lado (clase .entra).
+   El movimiento lo hace el CSS; el JS solo pone y quita clases.
    ------------------------------------------------------------------------- */
 function iniciarPestanas() {
+  const lista = document.querySelector('[role="tablist"]');
   const pestanas = Array.from(document.querySelectorAll('[role="tab"]'));
-  if (pestanas.length === 0) return;
+  if (!lista || pestanas.length === 0) return;
 
-  function activar(pestana) {
+  // El panel que controla cada pestaña (lo dice su atributo aria-controls)
+  const panelDe = (pestana) => document.getElementById(pestana.getAttribute('aria-controls'));
+  const paneles = pestanas.map(panelDe);
+  const indicador = lista.querySelector('.pestanas__indicador');
+  const animar = !reducirMovimiento();
+
+  let actual = pestanas.find((p) => p.getAttribute('aria-selected') === 'true') || pestanas[0];
+  // "turno" cuenta los clics. Si alguien pulsa otra pestaña mientras una animación
+  // aún no ha terminado, la animación vieja ve que ya no es su turno y no hace nada.
+  let turno = 0;
+
+  if (indicador) {
+    lista.classList.add('pestanas--animadas');
+    moverIndicador(actual, false);
+    // Si cambia el ancho (girar el móvil, redimensionar), las pestañas se recolocan:
+    // ResizeObserver nos avisa y movemos el indicador con ellas
+    new ResizeObserver(() => moverIndicador(actual, false)).observe(lista);
+  }
+
+  // Coloca el indicador justo debajo de la pestaña. offsetLeft/offsetTop son la
+  // posición dentro de la lista (porque la lista tiene position: relative)
+  function moverIndicador(pestana, conTransicion = true) {
+    if (!conTransicion) indicador.style.transition = 'none';
+    indicador.style.width = `${pestana.offsetWidth}px`;
+    indicador.style.height = `${pestana.offsetHeight}px`;
+    indicador.style.transform = `translate(${pestana.offsetLeft}px, ${pestana.offsetTop}px)`;
+    if (!conTransicion) {
+      void indicador.offsetWidth;          // obliga al navegador a aplicar ya la posición...
+      indicador.style.transition = '';     // ...y después devolvemos la transición del CSS
+    }
+  }
+
+  function activar(nueva) {
+    if (nueva === actual) return;
+    // 1 si vamos hacia la derecha, -1 si vamos hacia la izquierda (el CSS gira según esto)
+    const dir = pestanas.indexOf(nueva) > pestanas.indexOf(actual) ? 1 : -1;
+    const panelNuevo = panelDe(nueva);
+
     pestanas.forEach((p) => {
-      const seleccionada = p === pestana;
+      const seleccionada = p === nueva;
       p.setAttribute('aria-selected', String(seleccionada));
       // tabindex -1: solo la pestaña activa se alcanza con Tab; entre pestañas se usan las flechas
       p.tabIndex = seleccionada ? 0 : -1;
-      document.getElementById(p.getAttribute('aria-controls')).hidden = !seleccionada;
+    });
+    if (indicador) moverIndicador(nueva);
+    actual = nueva;
+
+    const miTurno = ++turno;
+    // El panel que se ve ahora mismo (puede no ser el de "actual" si hubo clics rápidos)
+    const visible = paneles.find((panel) => !panel.hidden);
+    paneles.forEach((panel) => panel.classList.remove('sale', 'entra'));
+
+    // Sin animación: cambiamos y listo
+    if (!animar || !visible || visible === panelNuevo) {
+      paneles.forEach((panel) => { panel.hidden = panel !== panelNuevo; });
+      return;
+    }
+
+    paneles.forEach((panel) => { panel.hidden = panel !== visible; });
+    visible.style.setProperty('--dir', dir);
+    visible.classList.add('sale');
+
+    alTerminarAnimacion(visible, () => {
+      if (miTurno !== turno) return;       // ya se pulsó otra pestaña: esta animación ya no manda
+      visible.classList.remove('sale');
+      visible.hidden = true;
+      panelNuevo.style.setProperty('--dir', dir);
+      panelNuevo.hidden = false;
+      panelNuevo.classList.add('entra');   // se queda puesta: la quitamos en el siguiente cambio
     });
   }
 
@@ -367,8 +436,161 @@ function iniciarFormulario() {
 }
 
 /* -------------------------------------------------------------------------
+   7. MAQUETA EN 3D DE LA PORTADA
+   La ventana gira un poco siguiendo al ratón. Solo en ordenador (con ratón):
+   en el móvil no hay "ratón encima", así que se queda con su giro inicial.
+   ------------------------------------------------------------------------- */
+function iniciarVentana3D() {
+  const figura = document.querySelector('.ventana--3d');
+  const conRaton = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+  if (!figura || !conRaton || reducirMovimiento()) return;
+  const marco = figura.querySelector('.ventana__marco');
+
+  figura.addEventListener('pointermove', (evento) => {
+    const caja = figura.getBoundingClientRect();
+    // Posición del ratón de -0,5 (izquierda/arriba) a 0,5 (derecha/abajo)
+    const x = (evento.clientX - caja.left) / caja.width - 0.5;
+    const y = (evento.clientY - caja.top) / caja.height - 0.5;
+    marco.style.setProperty('--giro-y', `${x * 14}deg`);
+    marco.style.setProperty('--giro-x', `${-y * 10}deg`);
+  });
+  // Al salir, quitamos las variables y vuelve al giro inicial del CSS
+  figura.addEventListener('pointerleave', () => {
+    marco.style.removeProperty('--giro-y');
+    marco.style.removeProperty('--giro-x');
+  });
+}
+
+/* -------------------------------------------------------------------------
+   8. APARECER AL HACER SCROLL
+   IntersectionObserver avisa cuando un elemento entra en pantalla. Es mucho
+   más eficiente que escuchar el scroll y calcular posiciones a mano.
+   ------------------------------------------------------------------------- */
+function iniciarRevelado() {
+  if (reducirMovimiento() || !('IntersectionObserver' in window)) return;
+
+  const selector = [
+    '.seccion__cabecera', '.modulos', '.demo', '.flujo', '.auto__lado', '.pasos li',
+    '.nosotros__texto', '.equipo', '.plan', '.web-precio', '.faq', '.contacto__texto', '.formulario'
+  ].join(',');
+
+  const observador = new IntersectionObserver((entradas) => {
+    entradas.forEach((entrada) => {
+      if (!entrada.isIntersecting) return;
+      const elemento = entrada.target;
+      elemento.classList.add('visible');
+      observador.unobserve(elemento);      // ya ha aparecido: dejamos de vigilarlo
+      // Al terminar, quitamos las clases para que vuelvan sus transiciones normales (hover...)
+      alTerminarTransicion(elemento, () => {
+        elemento.classList.remove('revelar', 'visible');
+        elemento.style.removeProperty('--retraso');
+      });
+    });
+  }, { rootMargin: '0px 0px -8% 0px' });   // aparece un poco después de asomar por abajo
+
+  document.querySelectorAll(selector).forEach((elemento) => {
+    // Los hermanos del mismo grupo (los 4 planes, los 4 pasos) salen uno detrás de otro
+    const hermanos = Array.from(elemento.parentElement.children).filter((h) => h.matches(selector));
+    elemento.style.setProperty('--retraso', `${Math.min(hermanos.indexOf(elemento), 5) * 90}ms`);
+    elemento.classList.add('revelar');
+    observador.observe(elemento);
+  });
+}
+
+/* -------------------------------------------------------------------------
+   9. SOMBRA EN LA CABECERA AL BAJAR
+   { passive: true } le promete al navegador que no vamos a bloquear el scroll,
+   y así puede desplazar la página sin esperar a nuestro código.
+   ------------------------------------------------------------------------- */
+function iniciarCabecera() {
+  const cabecera = document.querySelector('.cabecera');
+  if (!cabecera) return;
+  const actualizar = () => cabecera.classList.toggle('con-sombra', window.scrollY > 8);
+  window.addEventListener('scroll', actualizar, { passive: true });
+  actualizar();
+}
+
+/* -------------------------------------------------------------------------
+   10. CALCULADORA DE AUTOMATIZACIONES
+   Coste al mes = horas a la semana × coste por hora × 4,3
+   (un mes tiene de media 4,3 semanas: 52 semanas / 12 meses).
+   ------------------------------------------------------------------------- */
+function iniciarCalculadora() {
+  const formulario = document.getElementById('calculadora');
+  if (!formulario) return;
+  const horas = document.getElementById('calc-horas');
+  const coste = document.getElementById('calc-coste');
+  const salidaMes = document.getElementById('calc-mes');
+  const salidaAnio = document.getElementById('calc-anio');
+
+  // Convierte lo escrito en número. Si está vacío o no es un número, cuenta como 0
+  const leer = (campo) => Math.max(0, parseFloat(campo.value) || 0);
+
+  function calcular() {
+    const alMes = leer(horas) * leer(coste) * 4.3;
+    salidaMes.textContent = `${miles(alMes)} €`;
+    salidaAnio.textContent = `${miles(alMes * 12)} €`;
+  }
+
+  // "input" salta con cada tecla, no solo al salir del campo: el resultado se ve al momento
+  horas.addEventListener('input', calcular);
+  coste.addEventListener('input', calcular);
+  // Si alguien pulsa Enter dentro de la calculadora, que no recargue la página
+  formulario.addEventListener('submit', (evento) => evento.preventDefault());
+  calcular();
+}
+
+/* -------------------------------------------------------------------------
+   11. ENLACES QUE ELIGEN EL INTERÉS DEL FORMULARIO
+   Un enlace con data-interes="Automatizar una tarea" lleva al formulario
+   con esa opción ya elegida en "¿Qué te interesa?". Un paso menos para el cliente.
+   ------------------------------------------------------------------------- */
+function iniciarEnlacesInteres() {
+  const desplegable = document.getElementById('interes');
+  if (!desplegable) return;
+  document.querySelectorAll('[data-interes]').forEach((enlace) => {
+    enlace.addEventListener('click', () => { desplegable.value = enlace.dataset.interes; });
+  });
+}
+
+/* -------------------------------------------------------------------------
    AYUDANTES (funciones pequeñas que usamos varias veces)
    ------------------------------------------------------------------------- */
+
+// ¿Ha pedido la persona en su sistema que haya menos animaciones?
+function reducirMovimiento() {
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+// Ejecuta "callback" cuando termina la animación CSS del propio elemento.
+// Las animaciones de los hijos también avisan (el evento "sube" al padre),
+// así que comprobamos que el aviso venga del elemento y no de una tarjeta de dentro.
+function alTerminarAnimacion(elemento, callback) {
+  function manejador(evento) {
+    if (evento.target !== elemento) return;
+    elemento.removeEventListener('animationend', manejador);
+    callback();
+  }
+  elemento.addEventListener('animationend', manejador);
+}
+
+// Lo mismo, para transiciones. Esperamos a la de "opacity" (la última en acabar)
+function alTerminarTransicion(elemento, callback) {
+  function manejador(evento) {
+    if (evento.target !== elemento || evento.propertyName !== 'opacity') return;
+    elemento.removeEventListener('transitionend', manejador);
+    callback();
+  }
+  elemento.addEventListener('transitionend', manejador);
+}
+
+// 3096 -> "3.096". Lo hacemos a mano porque toLocaleString('es-ES') no pone
+// el punto en números de 4 cifras (es la norma de la RAE, pero en precios queda raro).
+// La expresión regular busca posiciones con grupos de 3 cifras detrás y pone un punto.
+function miles(numero) {
+  return String(Math.round(numero)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+}
+
 
 // Crea un elemento con una clase y un texto en una sola línea
 function crear(etiqueta, clase, texto) {
@@ -399,4 +621,9 @@ iniciarFiltroSectores();
 iniciarDemo();
 iniciarPrecios();
 iniciarFormulario();
+iniciarVentana3D();
+iniciarRevelado();
+iniciarCabecera();
+iniciarCalculadora();
+iniciarEnlacesInteres();
 document.getElementById('anio').textContent = new Date().getFullYear();

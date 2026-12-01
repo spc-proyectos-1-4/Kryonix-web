@@ -7,8 +7,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
 
   <!-- Título y descripción: es lo que sale en la pestaña y en los resultados de Google -->
-  <title>Kryonix · Software de gestión, paneles de datos y páginas web para negocios</title>
-  <meta name="description" content="Software de gestión adaptado a tu negocio, paneles de datos para ver cómo vas de un vistazo y páginas web a tu gusto. Talleres, peluquerías, clínicas, tiendas y más.">
+  <title>Kryonix · Software de gestión, paneles de datos, automatizaciones y páginas web para negocios</title>
+  <meta name="description" content="Software de gestión adaptado a tu negocio, paneles de datos para ver cómo vas de un vistazo, automatizaciones que hacen solas las tareas repetitivas y páginas web a tu gusto. Talleres, peluquerías, clínicas, tiendas y más.">
 
   <!-- Iconos: el SVG para navegadores modernos, PNG como respaldo y para iPhone -->
   <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
@@ -17,7 +17,7 @@
 
   <!-- Open Graph: lo que se ve al compartir el enlace por WhatsApp, LinkedIn... -->
   <meta property="og:title" content="Kryonix · Software para negocios">
-  <meta property="og:description" content="Software de gestión, paneles de datos y páginas web para negocios.">
+  <meta property="og:description" content="Software de gestión, paneles de datos, automatizaciones y páginas web para negocios.">
   <meta property="og:image" content="img/logo-512.png">
   <meta property="og:type" content="website">
 
@@ -48,7 +48,8 @@
       <ul class="nav__menu" id="menu">
         <li><a href="#productos">Productos</a></li>
         <li><a href="#modulos">Funciones</a></li>
-        <li><a href="#demo">Paneles de datos</a></li>
+        <li><a href="#demo">Paneles</a></li>
+        <li><a href="#automatizaciones">Automatizaciones</a></li>
         <li><a href="#nosotros">Nosotros</a></li>
         <li><a href="#precios">Precios</a></li>
         <li><a href="#contacto" class="boton boton--oscuro">Pide una demo</a></li>
@@ -62,10 +63,11 @@
     <section id="inicio" class="portada">
       <div class="contenedor portada__grid">
         <div class="portada__texto">
-          <span class="etiqueta">Software de gestión, paneles de datos y páginas web para negocios</span>
+          <span class="etiqueta">Gestión, paneles de datos, automatizaciones y webs para negocios</span>
           <!-- Solo un h1 por página: es el título principal para Google -->
-          <h1>Tu negocio, ordenado y a la vista en una sola pantalla.</h1>
-          <p class="portada__intro">Clientes, citas, trabajos, stock, proveedores y cobros en un programa moderno, adaptado a tu tipo de negocio. Paneles de datos que te dicen cómo vas de un vistazo. Y una web a tu gusto para que te encuentren.</p>
+          <!-- El <span class="resaltado"> solo cambia el aspecto (subrayado ámbar); para Google sigue siendo un único título -->
+          <h1>Tu negocio, ordenado y <span class="resaltado">a la vista</span> en una sola pantalla.</h1>
+          <p class="portada__intro">Clientes, citas, trabajos, stock, proveedores y cobros en un programa moderno, adaptado a tu tipo de negocio. Paneles de datos que te dicen cómo vas de un vistazo. Automatizaciones para las tareas repetitivas. Y una web a tu gusto para que te encuentren.</p>
           <div class="botones">
             <a href="#contacto" class="boton boton--principal">Quiero probarlo</a>
             <a href="#demo" class="boton boton--borde">Ver la demo interactiva</a>
@@ -76,7 +78,8 @@
         </div>
 
         <!-- Maqueta de la app hecha con HTML y CSS (no es una imagen: pesa menos y se ve nítida) -->
-        <figure class="ventana">
+        <!-- .ventana--3d: la maqueta aparece girada en 3D y se endereza al pasar el ratón (ver CSS y JS) -->
+        <figure class="ventana ventana--3d">
           <div class="ventana__marco">
             <div class="ventana__puntos" aria-hidden="true"><span></span><span></span><span></span></div>
             <div class="ventana__contenido">
@@ -95,6 +98,15 @@
                 <li><div><strong>Toyota Corolla Hybrid</strong><span>Diagnosis testigo motor</span></div><span class="estado estado--espera">Esperando pieza</span></li>
                 <li><div><strong>Ford Focus</strong><span>Presupuesto embrague</span></div><span class="estado estado--presu">Presupuesto</span></li>
               </ul>
+            </div>
+            <!-- Aviso flotante: decorativo (aria-hidden), enseña de un vistazo qué es una automatización.
+                 En el CSS lo "adelantamos" en 3D con translateZ para que parezca flotar delante de la ventana -->
+            <div class="ventana__aviso" aria-hidden="true">
+              <span class="ventana__aviso-icono">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+              </span>
+              <span class="ventana__aviso-texto"><strong>Pedido preparado</strong>Pastillas de freno · 4 juegos</span>
+              <span class="ventana__aviso-boton">Confirmar</span>
             </div>
           </div>
           <figcaption>Así es Kryonix Taller, nuestro software para talleres mecánicos. Datos de ejemplo.</figcaption>
@@ -117,8 +129,14 @@
           <button class="pildora" role="tab" id="tab-gestion" aria-controls="panel-gestion" aria-selected="true">Software de gestión</button>
           <button class="pildora" role="tab" id="tab-paneles" aria-controls="panel-paneles" aria-selected="false" tabindex="-1">Paneles de datos</button>
           <button class="pildora" role="tab" id="tab-web" aria-controls="panel-web" aria-selected="false" tabindex="-1">Páginas web</button>
+          <button class="pildora" role="tab" id="tab-automatizaciones" aria-controls="panel-automatizaciones" aria-selected="false" tabindex="-1">Automatizaciones <span class="nuevo">Nuevo</span></button>
           <button class="pildora" role="tab" id="tab-medida" aria-controls="panel-medida" aria-selected="false" tabindex="-1">A medida</button>
+          <!-- Fondo oscuro que se desliza hasta la pestaña activa. Lo coloca el JS; sin JS no se usa -->
+          <span class="pestanas__indicador" aria-hidden="true"></span>
         </div>
+
+        <!-- "Escena" con perspectiva: dentro de ella los paneles giran en 3D al cambiar de pestaña -->
+        <div class="productos__escena">
 
         <div class="producto" role="tabpanel" id="panel-gestion" aria-labelledby="tab-gestion">
           <div class="producto__texto">
@@ -171,6 +189,23 @@
           </ul>
         </div>
 
+        <div class="producto" role="tabpanel" id="panel-automatizaciones" aria-labelledby="tab-automatizaciones" hidden>
+          <div class="producto__texto">
+            <h3>Automatizaciones</h3>
+            <p>Esas tareas que repites cada día o cada semana, siempre igual, pueden hacerse solas. Tú dejas de copiar, pegar y recordar, y te dedicas a tu negocio.</p>
+            <p class="nota">Funcionan con nuestro software o con lo que ya usas: tu correo, tus hojas de cálculo, tu agenda o tu programa actual.</p>
+            <a href="#automatizaciones" class="boton boton--oscuro">Ver cómo funciona</a>
+          </div>
+          <ul class="tarjetas">
+            <li><h4>Pedidos a proveedores</h4><p>Cuando algo baja del mínimo, el pedido se prepara solo y tú lo confirmas.</p></li>
+            <li><h4>Recordatorios a clientes</h4><p>Avisos de citas, revisiones o renovaciones, sin acordarte tú.</p></li>
+            <li><h4>Datos que se pasan solos</h4><p>Lo que entra por un sitio llega al otro, sin copiarlo a mano.</p></li>
+            <li><h4>Informes que llegan solos</h4><p>Cada lunes, un resumen de cómo fue la semana en tu correo.</p></li>
+            <li><h4>Avisos cuando algo se tuerce</h4><p>Un cobro que se retrasa, una cita sin confirmar, un stock que se agota.</p></li>
+            <li><h4>Tú decides qué se automatiza</h4><p>Empezamos por la tarea que más tiempo te quita.</p></li>
+          </ul>
+        </div>
+
         <div class="producto" role="tabpanel" id="panel-medida" aria-labelledby="tab-medida" hidden>
           <div class="producto__texto">
             <h3>Software a medida</h3>
@@ -187,6 +222,7 @@
             <li><h4>Crece contigo</h4><p>Añadimos funciones cuando las necesites.</p></li>
           </ul>
         </div>
+        </div><!-- /.productos__escena -->
       </div>
     </section>
 
@@ -270,6 +306,84 @@
         <!-- Si alguien tiene el JS desactivado, al menos sabe qué está pasando -->
         <noscript><p>Activa JavaScript para ver la demo interactiva.</p></noscript>
         <p class="pie-seccion">Estos son solo algunos ejemplos: diseñamos contigo los paneles con los números que de verdad usas.</p>
+      </div>
+    </section>
+
+    <!-- ============ AUTOMATIZACIONES ============ -->
+    <section id="automatizaciones" class="seccion seccion--blanca">
+      <div class="contenedor">
+        <header class="seccion__cabecera">
+          <span class="antetitulo">Automatizaciones</span>
+          <h2>Las tareas repetitivas, que se hagan solas</h2>
+          <p>Si una tarea se repite, sigue siempre los mismos pasos y te quita tiempo cada semana, casi seguro que se puede automatizar. Nosotros la montamos y la mantenemos funcionando.</p>
+        </header>
+
+        <div class="auto">
+          <!-- Ejemplo visual: un flujo de 4 pasos. Es un <ol> porque el orden importa -->
+          <figure class="flujo">
+            <figcaption class="flujo__titulo">
+              <span class="insignia">Ejemplo</span>
+              Pedidos a proveedores en un taller
+            </figcaption>
+            <ol class="flujo__pasos">
+              <li class="flujo__paso">
+                <span class="flujo__icono" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>
+                </span>
+                <div><strong>Pasa algo</strong><span>Las pastillas de freno bajan del mínimo.</span></div>
+              </li>
+              <li class="flujo__paso">
+                <span class="flujo__icono" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg>
+                </span>
+                <div><strong>Se prepara solo</strong><span>Un pedido con la cantidad de siempre, para tu proveedor de siempre.</span></div>
+              </li>
+              <li class="flujo__paso">
+                <span class="flujo__icono" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></svg>
+                </span>
+                <div><strong>Tú lo confirmas</strong><span>Te llega al móvil y lo apruebas con un toque.</span></div>
+              </li>
+              <li class="flujo__paso">
+                <span class="flujo__icono" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4 20-7z"/></svg>
+                </span>
+                <div><strong>Enviado y apuntado</strong><span>El proveedor lo recibe y queda registrado.</span></div>
+              </li>
+            </ol>
+            <p class="flujo__pie">Antes: llamadas y mensajes de WhatsApp uno a uno. Ahora: un toque.</p>
+          </figure>
+
+          <div class="auto__lado">
+            <!-- Calculadora: horas a la semana × coste por hora × 4,3 semanas que tiene un mes de media -->
+            <form class="calculadora" id="calculadora" aria-labelledby="calc-titulo">
+              <h3 id="calc-titulo">¿Cuánto te cuesta esa tarea?</h3>
+              <div class="formulario__fila">
+                <div class="campo">
+                  <label for="calc-horas">Horas a la semana</label>
+                  <input id="calc-horas" type="number" inputmode="decimal" min="0" max="80" step="0.5" value="3">
+                </div>
+                <div class="campo">
+                  <label for="calc-coste">Coste de una hora (€)</label>
+                  <input id="calc-coste" type="number" inputmode="decimal" min="0" max="500" step="1" value="20">
+                </div>
+              </div>
+              <!-- <output> es la etiqueta de HTML para mostrar el resultado de un cálculo -->
+              <p class="calculadora__resultado">
+                <output id="calc-mes" for="calc-horas calc-coste">258 €</output> al mes
+                <span>· <output id="calc-anio" for="calc-horas calc-coste">3.096 €</output> al año</span>
+              </p>
+              <p class="calculadora__nota">Es una estimación: horas × coste por hora × 4,3 semanas al mes.</p>
+            </form>
+
+            <ol class="pasos-auto">
+              <li><strong>Vemos tus tareas</strong> y te decimos cuáles merece la pena automatizar.</li>
+              <li><strong>La montamos y la probamos</strong> contigo, con tus datos reales.</li>
+              <li><strong>La mantenemos</strong> funcionando y la ajustamos si cambia tu forma de trabajar.</li>
+            </ol>
+            <a href="#contacto" class="boton boton--principal" data-interes="Automatizar una tarea">Cuéntanos qué tarea te quita tiempo</a>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -454,6 +568,14 @@
             <p>Sí. Te preparamos una demo y un periodo de prueba en tu propio negocio.</p>
           </details>
           <details>
+            <summary>¿Qué se puede automatizar en mi negocio?</summary>
+            <p>Casi cualquier tarea que se repite y sigue siempre los mismos pasos: pedidos a proveedores, recordatorios, pasar datos de un sitio a otro o recibir un resumen cada semana. Cuéntanos qué te quita tiempo y te decimos si merece la pena.</p>
+          </details>
+          <details>
+            <summary>¿Cuánto cuesta una automatización?</summary>
+            <p>Depende de la tarea. Primero la vemos contigo y te damos un presupuesto para montarla; después hay una cuota mensual de mantenimiento para que siga funcionando.</p>
+          </details>
+          <details>
             <summary>¿Puedo pasar de mensual a anual más adelante?</summary>
             <p>Sí, puedes cambiar cuando quieras y empezar a ahorrar desde ese momento.</p>
           </details>
@@ -506,6 +628,7 @@
               <option>Paneles de datos</option>
               <option>Plan Pro (software + paneles)</option>
               <option>Página web</option>
+              <option>Automatizar una tarea</option>
               <option>Algo a medida</option>
               <option>Aún no lo sé</option>
             </select>
@@ -538,6 +661,7 @@
       <span>Software de gestión para negocios</span>
       <nav aria-label="Pie de página">
         <a href="#productos">Productos</a>
+        <a href="#automatizaciones">Automatizaciones</a>
         <a href="#precios">Precios</a>
         <a href="#contacto">Contacto</a>
         <a href="aviso-legal.html">Aviso legal</a>
