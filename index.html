@@ -7,8 +7,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
 
   <!-- Título y descripción: es lo que sale en la pestaña y en los resultados de Google -->
-  <title>Kryonix · Software de gestión, paneles de datos y páginas web para negocios</title>
-  <meta name="description" content="Software de gestión adaptado a tu negocio, paneles de datos para ver cómo vas de un vistazo y páginas web a tu gusto. Talleres, peluquerías, clínicas, tiendas y más.">
+  <title>Kryonix · Software de gestión, paneles de datos, automatizaciones y páginas web para negocios</title>
+  <meta name="description" content="Software de gestión adaptado a tu negocio, paneles de datos para ver cómo vas de un vistazo, automatizaciones que hacen solas las tareas repetitivas y páginas web a tu gusto. Talleres, peluquerías, clínicas, tiendas y más.">
 
   <!-- Iconos: el SVG para navegadores modernos, PNG como respaldo y para iPhone -->
   <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
@@ -17,7 +17,7 @@
 
   <!-- Open Graph: lo que se ve al compartir el enlace por WhatsApp, LinkedIn... -->
   <meta property="og:title" content="Kryonix · Software para negocios">
-  <meta property="og:description" content="Software de gestión, paneles de datos y páginas web para negocios.">
+  <meta property="og:description" content="Software de gestión, paneles de datos, automatizaciones y páginas web para negocios.">
   <meta property="og:image" content="img/logo-512.png">
   <meta property="og:type" content="website">
 
@@ -48,7 +48,8 @@
       <ul class="nav__menu" id="menu">
         <li><a href="#productos">Productos</a></li>
         <li><a href="#modulos">Funciones</a></li>
-        <li><a href="#demo">Paneles de datos</a></li>
+        <li><a href="#demo">Paneles</a></li>
+        <li><a href="#automatizaciones">Automatizaciones</a></li>
         <li><a href="#nosotros">Nosotros</a></li>
         <li><a href="#precios">Precios</a></li>
         <li><a href="#contacto" class="boton boton--oscuro">Pide una demo</a></li>
@@ -62,10 +63,10 @@
     <section id="inicio" class="portada">
       <div class="contenedor portada__grid">
         <div class="portada__texto">
-          <span class="etiqueta">Software de gestión, paneles de datos y páginas web para negocios</span>
+          <span class="etiqueta">Gestión, paneles de datos, automatizaciones y webs para negocios</span>
           <!-- Solo un h1 por página: es el título principal para Google -->
           <h1>Tu negocio, ordenado y a la vista en una sola pantalla.</h1>
-          <p class="portada__intro">Clientes, citas, trabajos, stock, proveedores y cobros en un programa moderno, adaptado a tu tipo de negocio. Paneles de datos que te dicen cómo vas de un vistazo. Y una web a tu gusto para que te encuentren.</p>
+          <p class="portada__intro">Clientes, citas, trabajos, stock, proveedores y cobros en un programa moderno, adaptado a tu tipo de negocio. Paneles de datos que te dicen cómo vas de un vistazo. Automatizaciones para las tareas repetitivas. Y una web a tu gusto para que te encuentren.</p>
           <div class="botones">
             <a href="#contacto" class="boton boton--principal">Quiero probarlo</a>
             <a href="#demo" class="boton boton--borde">Ver la demo interactiva</a>
@@ -76,28 +77,84 @@
         </div>
 
         <!-- Maqueta de la app hecha con HTML y CSS (no es una imagen: pesa menos y se ve nítida) -->
-        <figure class="ventana">
+        <!-- MAQUETA DE LA APP EN 3D
+             Hecha con HTML y CSS (no es una imagen). Cada bloque es una "capa":
+             - Normal: la ventana está un poco girada y sigue al ratón.
+             - Desplegada (clase .desplegada): la ventana se tumba y las capas se separan
+               hacia arriba, como un despiece. Se activa al pasar el ratón o con el botón
+               (en el móvil, con el botón). El movimiento lo hace el CSS; el JS solo pone la clase. -->
+        <figure class="ventana ventana--3d">
+          <!-- El botón va FUERA de la ventana: así no gira con ella y siempre se puede pulsar.
+               aria-pressed le dice al lector de pantalla si está "activado" -->
+          <button class="ventana__boton" type="button" aria-pressed="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 2 7l10 5 10-5-10-5z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg>
+            <span class="ventana__boton-texto">Ver en 3D</span>
+          </button>
           <div class="ventana__marco">
-            <div class="ventana__puntos" aria-hidden="true"><span></span><span></span><span></span></div>
-            <div class="ventana__contenido">
-              <div class="ventana__cabecera">
-                <strong>Órdenes de hoy</strong>
-                <span class="ventana__producto">Kryonix Taller</span>
-              </div>
-              <div class="ventana__kpis">
-                <div><span>En taller</span><strong>7</strong></div>
-                <div><span>Listas</span><strong>3</strong></div>
-                <div class="aviso"><span>Piezas bajo mínimo</span><strong>2</strong></div>
-              </div>
-              <ul class="ordenes">
-                <li><div><strong>Seat Ibiza 1.0 TSI</strong><span>Cambio de pastillas y discos</span></div><span class="estado estado--curso">En curso</span></li>
-                <li><div><strong>Renault Clio dCi</strong><span>Revisión de 60.000 km</span></div><span class="estado estado--lista">Lista</span></li>
-                <li><div><strong>Toyota Corolla Hybrid</strong><span>Diagnosis testigo motor</span></div><span class="estado estado--espera">Esperando pieza</span></li>
-                <li><div><strong>Ford Focus</strong><span>Presupuesto embrague</span></div><span class="estado estado--presu">Presupuesto</span></li>
+            <div class="ventana__barra">
+              <div class="ventana__puntos" aria-hidden="true"><span></span><span></span><span></span></div>
+            </div>
+            <!-- La maqueta es una imagen de ejemplo: aria-hidden para que el lector de pantalla
+                 no lea decenas de datos inventados; el pie de foto ya explica qué es -->
+            <div class="ventana__contenido" aria-hidden="true">
+              <ul class="app__menu">
+                  <li class="activo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg><span>Inicio</span></li>
+                  <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg><span>Órdenes</span></li>
+                  <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/></svg><span>Clientes</span></li>
+                  <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Citas</span></li>
+                  <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8 12 3 3 8l9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/></svg><span>Stock</span></li>
+                  <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 6-6"/></svg><span>Paneles</span></li>
               </ul>
+
+              <div class="app__principal">
+                <div class="ventana__cabecera capa capa--cabecera">
+                  <strong>Órdenes de hoy</strong>
+                  <span class="ventana__producto">Kryonix Taller</span>
+                </div>
+
+                <div class="ventana__kpis capa capa--kpis">
+                  <div><span>En taller</span><strong>7</strong></div>
+                  <div><span>Listas</span><strong>3</strong></div>
+                  <div class="aviso"><span>Piezas bajo mínimo</span><strong>2</strong></div>
+                </div>
+
+                <div class="app__fila">
+                  <div class="app__tarjeta capa capa--grafica">
+                    <span class="app__titulo">Facturado esta semana</span>
+                    <strong class="app__cifra">4.260 €</strong>
+                    <!-- --h: altura de cada barra en %, la usa el CSS -->
+                    <div class="mini-barras">
+                      <span style="--h: 58%"></span><span style="--h: 79%"></span><span style="--h: 48%"></span>
+                      <span style="--h: 88%"></span><span style="--h: 100%"></span><span style="--h: 28%"></span>
+                    </div>
+                  </div>
+                  <div class="app__tarjeta capa capa--citas">
+                    <span class="app__titulo">Próximas citas</span>
+                    <ul class="mini-citas">
+                      <li><b>10:30</b> Seat León · ITV</li>
+                      <li><b>12:00</b> Kia Ceed · Aceite</li>
+                      <li><b>16:30</b> Golf · Frenos</li>
+                    </ul>
+                  </div>
+                </div>
+
+                <ul class="ordenes capa capa--ordenes">
+                  <li><div><strong>Seat Ibiza 1.0 TSI</strong><span>Cambio de pastillas y discos</span></div><span class="estado estado--curso">En curso</span></li>
+                  <li><div><strong>Renault Clio dCi</strong><span>Revisión de 60.000 km</span></div><span class="estado estado--lista">Lista</span></li>
+                  <li><div><strong>Toyota Corolla Hybrid</strong><span>Diagnosis testigo motor</span></div><span class="estado estado--espera">Esperando pieza</span></li>
+                </ul>
+              </div>
+            </div>
+            <!-- Aviso flotante: decorativo. En 3D va por delante de todo -->
+            <div class="ventana__aviso" aria-hidden="true">
+              <span class="ventana__aviso-icono">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+              </span>
+              <span class="ventana__aviso-texto"><strong>Pedido preparado</strong>Pastillas de freno · 4 juegos</span>
+              <span class="ventana__aviso-boton">Confirmar</span>
             </div>
           </div>
-          <figcaption>Así es Kryonix Taller, nuestro software para talleres mecánicos. Datos de ejemplo.</figcaption>
+          <figcaption>Así es Kryonix Taller, nuestro software para talleres mecánicos. Datos de ejemplo. <span class="ventana__pista">Pasa el ratón o pulsa «Ver en 3D» para desmontarlo.</span></figcaption>
         </figure>
       </div>
     </section>
@@ -117,11 +174,20 @@
           <button class="pildora" role="tab" id="tab-gestion" aria-controls="panel-gestion" aria-selected="true">Software de gestión</button>
           <button class="pildora" role="tab" id="tab-paneles" aria-controls="panel-paneles" aria-selected="false" tabindex="-1">Paneles de datos</button>
           <button class="pildora" role="tab" id="tab-web" aria-controls="panel-web" aria-selected="false" tabindex="-1">Páginas web</button>
+          <button class="pildora" role="tab" id="tab-automatizaciones" aria-controls="panel-automatizaciones" aria-selected="false" tabindex="-1">Automatizaciones <span class="nuevo">Nuevo</span></button>
           <button class="pildora" role="tab" id="tab-medida" aria-controls="panel-medida" aria-selected="false" tabindex="-1">A medida</button>
+          <!-- Fondo oscuro que se desliza hasta la pestaña activa. Lo coloca el JS; sin JS no se usa -->
+          <span class="pestanas__indicador" aria-hidden="true"></span>
         </div>
 
-        <div class="producto" role="tabpanel" id="panel-gestion" aria-labelledby="tab-gestion">
+        <!-- "Escena" con perspectiva: dentro de ella los paneles giran en 3D al cambiar de pestaña -->
+        <!-- Cada panel tiene su clase (producto--gestion, producto--paneles...) con sus propios colores.
+             El icono de cada producto es decorativo (aria-hidden): el título ya dice qué es -->
+        <div class="productos__escena">
+
+        <div class="producto producto--gestion" role="tabpanel" id="panel-gestion" aria-labelledby="tab-gestion">
           <div class="producto__texto">
+            <span class="producto__icono" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg></span>
             <h3>Software de gestión</h3>
             <p>Un programa para el día a día de tu negocio: clientes, citas, trabajos, stock y cobros, todo en un sitio y fácil de usar.</p>
             <p class="nota">Ya lo estamos construyendo para talleres mecánicos (Kryonix Taller) y lo adaptamos a otros tipos de negocio.</p>
@@ -137,8 +203,9 @@
           </ul>
         </div>
 
-        <div class="producto" role="tabpanel" id="panel-paneles" aria-labelledby="tab-paneles" hidden>
+        <div class="producto producto--paneles" role="tabpanel" id="panel-paneles" aria-labelledby="tab-paneles" hidden>
           <div class="producto__texto">
+            <span class="producto__icono" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 6-6"/></svg></span>
             <h3>Paneles de datos</h3>
             <p>Paneles que resumen tu negocio en números claros y gráficas: los miras 30 segundos y sabes cómo vas.</p>
             <p class="nota">Funcionan con nuestro software o conectados a los datos que ya tienes, por ejemplo tus hojas de cálculo.</p>
@@ -154,8 +221,9 @@
           </ul>
         </div>
 
-        <div class="producto" role="tabpanel" id="panel-web" aria-labelledby="tab-web" hidden>
+        <div class="producto producto--web" role="tabpanel" id="panel-web" aria-labelledby="tab-web" hidden>
           <div class="producto__texto">
+            <span class="producto__icono" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/><path d="M7 6.5h.01M10 6.5h.01"/></svg></span>
             <h3>Páginas web</h3>
             <p>Diseñamos y programamos la web de tu negocio a tu gusto: con tu logo, tus colores y lo que quieras enseñar. Como esta misma web.</p>
             <p class="nota">Pago único: la web es tuya. Si quieres que nos encarguemos de mantenerla y actualizarla, hay un mantenimiento mensual opcional.</p>
@@ -171,8 +239,27 @@
           </ul>
         </div>
 
-        <div class="producto" role="tabpanel" id="panel-medida" aria-labelledby="tab-medida" hidden>
+        <div class="producto producto--automatizaciones" role="tabpanel" id="panel-automatizaciones" aria-labelledby="tab-automatizaciones" hidden>
           <div class="producto__texto">
+            <span class="producto__icono" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg></span>
+            <h3>Automatizaciones</h3>
+            <p>Esas tareas que repites cada día o cada semana, siempre igual, pueden hacerse solas. Tú dejas de copiar, pegar y recordar, y te dedicas a tu negocio.</p>
+            <p class="nota">Funcionan con nuestro software o con lo que ya usas: tu correo, tus hojas de cálculo, tu agenda o tu programa actual.</p>
+            <a href="#automatizaciones" class="boton boton--oscuro">Ver cómo funciona</a>
+          </div>
+          <ul class="tarjetas">
+            <li><h4>Pedidos a proveedores</h4><p>Cuando algo baja del mínimo, el pedido se prepara solo y tú lo confirmas.</p></li>
+            <li><h4>Recordatorios a clientes</h4><p>Avisos de citas, revisiones o renovaciones, sin acordarte tú.</p></li>
+            <li><h4>Datos que se pasan solos</h4><p>Lo que entra por un sitio llega al otro, sin copiarlo a mano.</p></li>
+            <li><h4>Informes que llegan solos</h4><p>Cada lunes, un resumen de cómo fue la semana en tu correo.</p></li>
+            <li><h4>Avisos cuando algo se tuerce</h4><p>Un cobro que se retrasa, una cita sin confirmar, un stock que se agota.</p></li>
+            <li><h4>Tú decides qué se automatiza</h4><p>Empezamos por la tarea que más tiempo te quita.</p></li>
+          </ul>
+        </div>
+
+        <div class="producto producto--medida" role="tabpanel" id="panel-medida" aria-labelledby="tab-medida" hidden>
+          <div class="producto__texto">
+            <span class="producto__icono" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg></span>
             <h3>Software a medida</h3>
             <p>¿Tienes necesidades especiales? Partimos de lo que ya hemos construido y lo adaptamos a tu forma de trabajar.</p>
             <p class="nota">Primero escuchamos cómo trabajas; después te enseñamos un prototipo antes de construir nada.</p>
@@ -187,6 +274,7 @@
             <li><h4>Crece contigo</h4><p>Añadimos funciones cuando las necesites.</p></li>
           </ul>
         </div>
+        </div><!-- /.productos__escena -->
       </div>
     </section>
 
@@ -250,14 +338,26 @@
           </div>
         </div>
 
-        <!-- aria-live="polite": los lectores de pantalla anuncian los cambios sin interrumpir -->
-        <div class="demo" aria-live="polite">
-          <p class="demo__pregunta" id="demo-pregunta"></p>
+        <!-- La demo es una "escena" con perspectiva. Dentro, el tablero de cada panel entra y
+             sale girando en 3D, como si cada panel fuera una pantalla distinta -->
+        <div class="demo">
+          <div class="demo__escena">
+          <div class="demo__tablero" id="demo-tablero">
+          <!-- aria-live="polite": al cambiar de panel, el lector de pantalla anuncia el nombre y la pregunta -->
+          <header class="demo__cabecera" aria-live="polite">
+            <span class="demo__icono" id="demo-icono" aria-hidden="true"></span>
+            <div class="demo__titulos">
+              <h3 class="demo__nombre" id="demo-nombre"></h3>
+              <p class="demo__pregunta" id="demo-pregunta"></p>
+            </div>
+            <span class="demo__contador" id="demo-contador"></span>
+          </header>
           <div class="kpis" id="demo-kpis"></div>
           <div class="demo__fila">
             <div class="caja caja--grafica">
-              <div class="caja__titulo"><h3 id="demo-grafica-titulo"></h3><span>Pasa el ratón por las barras</span></div>
-              <div class="grafica" id="demo-grafica"></div>
+              <div class="caja__titulo"><h3 id="demo-grafica-titulo"></h3><span id="demo-grafica-pista"></span></div>
+              <!-- role="img" + aria-label: el lector de pantalla lee un resumen de la gráfica (lo escribe el JS) -->
+              <div class="grafica" id="demo-grafica" role="img"></div>
             </div>
             <div class="caja caja--lista">
               <h3 id="demo-lista-titulo"></h3>
@@ -265,11 +365,103 @@
               <p class="alerta" id="demo-aviso"></p>
             </div>
           </div>
+          <!-- Fila extra: una tabla con detalle y otra gráfica distinta en cada panel -->
+          <div class="demo__fila demo__fila--extra">
+            <div class="caja caja--tabla">
+              <h3 id="demo-tabla-titulo"></h3>
+              <!-- El envoltorio permite desplazar la tabla de lado en pantallas estrechas -->
+              <div class="tabla-envoltorio"><table class="tabla" id="demo-tabla"></table></div>
+            </div>
+            <div class="caja caja--extra">
+              <div class="caja__titulo"><h3 id="demo-extra-titulo"></h3><span id="demo-extra-pista"></span></div>
+              <div class="extra" id="demo-extra" role="img"></div>
+            </div>
+          </div>
+          </div><!-- /.demo__tablero -->
+          </div><!-- /.demo__escena -->
         </div>
 
         <!-- Si alguien tiene el JS desactivado, al menos sabe qué está pasando -->
         <noscript><p>Activa JavaScript para ver la demo interactiva.</p></noscript>
         <p class="pie-seccion">Estos son solo algunos ejemplos: diseñamos contigo los paneles con los números que de verdad usas.</p>
+      </div>
+    </section>
+
+    <!-- ============ AUTOMATIZACIONES ============ -->
+    <section id="automatizaciones" class="seccion seccion--blanca">
+      <div class="contenedor">
+        <header class="seccion__cabecera">
+          <span class="antetitulo">Automatizaciones</span>
+          <h2>Las tareas repetitivas, que se hagan solas</h2>
+          <p>Si una tarea se repite, sigue siempre los mismos pasos y te quita tiempo cada semana, casi seguro que se puede automatizar. Nosotros la montamos y la mantenemos funcionando.</p>
+        </header>
+
+        <div class="auto">
+          <!-- Ejemplo visual: un flujo de 4 pasos. Es un <ol> porque el orden importa -->
+          <figure class="flujo">
+            <figcaption class="flujo__titulo">
+              <span class="insignia">Ejemplo</span>
+              Pedidos a proveedores en un taller
+            </figcaption>
+            <ol class="flujo__pasos">
+              <li class="flujo__paso">
+                <span class="flujo__icono" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>
+                </span>
+                <div><strong>Pasa algo</strong><span>Las pastillas de freno bajan del mínimo.</span></div>
+              </li>
+              <li class="flujo__paso">
+                <span class="flujo__icono" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg>
+                </span>
+                <div><strong>Se prepara solo</strong><span>Un pedido con la cantidad de siempre, para tu proveedor de siempre.</span></div>
+              </li>
+              <li class="flujo__paso">
+                <span class="flujo__icono" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></svg>
+                </span>
+                <div><strong>Tú lo confirmas</strong><span>Te llega al móvil y lo apruebas con un toque.</span></div>
+              </li>
+              <li class="flujo__paso">
+                <span class="flujo__icono" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4 20-7z"/></svg>
+                </span>
+                <div><strong>Enviado y apuntado</strong><span>El proveedor lo recibe y queda registrado.</span></div>
+              </li>
+            </ol>
+            <p class="flujo__pie">Antes: llamadas y mensajes de WhatsApp uno a uno. Ahora: un toque.</p>
+          </figure>
+
+          <div class="auto__lado">
+            <!-- Calculadora: horas a la semana × coste por hora × 4,3 semanas que tiene un mes de media -->
+            <form class="calculadora" id="calculadora" aria-labelledby="calc-titulo">
+              <h3 id="calc-titulo">¿Cuánto te cuesta esa tarea?</h3>
+              <div class="formulario__fila">
+                <div class="campo">
+                  <label for="calc-horas">Horas a la semana</label>
+                  <input id="calc-horas" type="number" inputmode="decimal" min="0" max="80" step="0.5" value="3">
+                </div>
+                <div class="campo">
+                  <label for="calc-coste">Coste de una hora (€)</label>
+                  <input id="calc-coste" type="number" inputmode="decimal" min="0" max="500" step="1" value="20">
+                </div>
+              </div>
+              <!-- <output> es la etiqueta de HTML para mostrar el resultado de un cálculo -->
+              <p class="calculadora__resultado">
+                <output id="calc-mes" for="calc-horas calc-coste">258 €</output> al mes
+                <span>· <output id="calc-anio" for="calc-horas calc-coste">3.096 €</output> al año</span>
+              </p>
+              <p class="calculadora__nota">Es una estimación: horas × coste por hora × 4,3 semanas al mes.</p>
+            </form>
+
+            <ol class="pasos-auto">
+              <li><strong>Vemos tus tareas</strong> y te decimos cuáles merece la pena automatizar.</li>
+              <li><strong>La montamos y la probamos</strong> contigo, con tus datos reales.</li>
+              <li><strong>La mantenemos</strong> funcionando y la ajustamos si cambia tu forma de trabajar.</li>
+            </ol>
+            <a href="#contacto" class="boton boton--principal" data-interes="Automatizar una tarea">Cuéntanos qué tarea te quita tiempo</a>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -326,7 +518,7 @@
           <header class="seccion__cabecera">
             <span class="antetitulo">Precios</span>
             <h2>Planes claros, sin letra pequeña</h2>
-            <p>Software y paneles: paga mes a mes o de forma anual y ahórrate 2 meses al año. Las páginas web se pagan una sola vez.</p>
+            <p>Software y paneles: paga mes a mes o de forma anual y ahórrate 2 meses al año. Las páginas web se pagan una sola vez y las automatizaciones se presupuestan según la tarea.</p>
           </header>
           <div class="segmentado segmentado--claro" role="group" aria-label="Forma de pago">
             <button type="button" data-ciclo="mensual" aria-pressed="true">Mensual</button>
@@ -376,6 +568,21 @@
               <li>Soporte prioritario</li>
             </ul>
             <a href="#contacto" class="boton boton--principal">Quiero el Pro</a>
+          </article>
+
+          <article class="plan plan--auto">
+            <span class="insignia">Nuevo</span>
+            <h3>Automatizaciones</h3>
+            <p class="plan__para">Las tareas repetitivas de tu negocio, hechas solas.</p>
+            <p class="plan__precio">Presupuesto</p>
+            <p class="plan__nota">Puesta en marcha + mantenimiento mensual</p>
+            <ul class="lista-check">
+              <li>Vemos qué tareas merece la pena automatizar</li>
+              <li>Con tus herramientas: correo, hojas de cálculo, agenda…</li>
+              <li>Pruebas con tus datos reales</li>
+              <li>Mantenimiento y ajustes</li>
+            </ul>
+            <a href="#contacto" class="boton boton--borde" data-interes="Automatizar una tarea">Contarte mi tarea</a>
           </article>
 
           <article class="plan">
@@ -454,6 +661,14 @@
             <p>Sí. Te preparamos una demo y un periodo de prueba en tu propio negocio.</p>
           </details>
           <details>
+            <summary>¿Qué se puede automatizar en mi negocio?</summary>
+            <p>Casi cualquier tarea que se repite y sigue siempre los mismos pasos: pedidos a proveedores, recordatorios, pasar datos de un sitio a otro o recibir un resumen cada semana. Cuéntanos qué te quita tiempo y te decimos si merece la pena.</p>
+          </details>
+          <details>
+            <summary>¿Cuánto cuesta una automatización?</summary>
+            <p>Depende de la tarea. Primero la vemos contigo y te damos un presupuesto para montarla; después hay una cuota mensual de mantenimiento para que siga funcionando.</p>
+          </details>
+          <details>
             <summary>¿Puedo pasar de mensual a anual más adelante?</summary>
             <p>Sí, puedes cambiar cuando quieras y empezar a ahorrar desde ese momento.</p>
           </details>
@@ -506,6 +721,7 @@
               <option>Paneles de datos</option>
               <option>Plan Pro (software + paneles)</option>
               <option>Página web</option>
+              <option>Automatizar una tarea</option>
               <option>Algo a medida</option>
               <option>Aún no lo sé</option>
             </select>
@@ -538,6 +754,7 @@
       <span>Software de gestión para negocios</span>
       <nav aria-label="Pie de página">
         <a href="#productos">Productos</a>
+        <a href="#automatizaciones">Automatizaciones</a>
         <a href="#precios">Precios</a>
         <a href="#contacto">Contacto</a>
         <a href="aviso-legal.html">Aviso legal</a>

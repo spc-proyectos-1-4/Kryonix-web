@@ -41,18 +41,87 @@ function iniciarMenu() {
    2. PESTAÑAS DE PRODUCTOS
    Todos los paneles están en el HTML; aquí solo mostramos uno y ocultamos el resto
    con el atributo "hidden". También se pueden manejar con las flechas del teclado.
+
+   Animación (si la persona no ha pedido "reducir movimiento"):
+   - Un fondo oscuro (.pestanas__indicador) se desliza hasta la pestaña elegida.
+   - El panel actual gira y sale como la cara de un cubo (clase .sale) y,
+     cuando termina, el nuevo entra girando desde el otro lado (clase .entra).
+   El movimiento lo hace el CSS; el JS solo pone y quita clases.
    ------------------------------------------------------------------------- */
 function iniciarPestanas() {
+  const lista = document.querySelector('[role="tablist"]');
   const pestanas = Array.from(document.querySelectorAll('[role="tab"]'));
-  if (pestanas.length === 0) return;
+  if (!lista || pestanas.length === 0) return;
 
-  function activar(pestana) {
+  // El panel que controla cada pestaña (lo dice su atributo aria-controls)
+  const panelDe = (pestana) => document.getElementById(pestana.getAttribute('aria-controls'));
+  const paneles = pestanas.map(panelDe);
+  const indicador = lista.querySelector('.pestanas__indicador');
+  const animar = !reducirMovimiento();
+
+  let actual = pestanas.find((p) => p.getAttribute('aria-selected') === 'true') || pestanas[0];
+  // "turno" cuenta los clics. Si alguien pulsa otra pestaña mientras una animación
+  // aún no ha terminado, la animación vieja ve que ya no es su turno y no hace nada.
+  let turno = 0;
+
+  if (indicador) {
+    lista.classList.add('pestanas--animadas');
+    moverIndicador(actual, false);
+    // Si cambia el ancho (girar el móvil, redimensionar), las pestañas se recolocan:
+    // ResizeObserver nos avisa y movemos el indicador con ellas
+    new ResizeObserver(() => moverIndicador(actual, false)).observe(lista);
+  }
+
+  // Coloca el indicador justo debajo de la pestaña. offsetLeft/offsetTop son la
+  // posición dentro de la lista (porque la lista tiene position: relative)
+  function moverIndicador(pestana, conTransicion = true) {
+    if (!conTransicion) indicador.style.transition = 'none';
+    indicador.style.width = `${pestana.offsetWidth}px`;
+    indicador.style.height = `${pestana.offsetHeight}px`;
+    indicador.style.transform = `translate(${pestana.offsetLeft}px, ${pestana.offsetTop}px)`;
+    if (!conTransicion) {
+      void indicador.offsetWidth;          // obliga al navegador a aplicar ya la posición...
+      indicador.style.transition = '';     // ...y después devolvemos la transición del CSS
+    }
+  }
+
+  function activar(nueva) {
+    if (nueva === actual) return;
+    // 1 si vamos hacia la derecha, -1 si vamos hacia la izquierda (el CSS gira según esto)
+    const dir = pestanas.indexOf(nueva) > pestanas.indexOf(actual) ? 1 : -1;
+    const panelNuevo = panelDe(nueva);
+
     pestanas.forEach((p) => {
-      const seleccionada = p === pestana;
+      const seleccionada = p === nueva;
       p.setAttribute('aria-selected', String(seleccionada));
       // tabindex -1: solo la pestaña activa se alcanza con Tab; entre pestañas se usan las flechas
       p.tabIndex = seleccionada ? 0 : -1;
-      document.getElementById(p.getAttribute('aria-controls')).hidden = !seleccionada;
+    });
+    if (indicador) moverIndicador(nueva);
+    actual = nueva;
+
+    const miTurno = ++turno;
+    // El panel que se ve ahora mismo (puede no ser el de "actual" si hubo clics rápidos)
+    const visible = paneles.find((panel) => !panel.hidden);
+    paneles.forEach((panel) => panel.classList.remove('sale', 'entra'));
+
+    // Sin animación: cambiamos y listo
+    if (!animar || !visible || visible === panelNuevo) {
+      paneles.forEach((panel) => { panel.hidden = panel !== panelNuevo; });
+      return;
+    }
+
+    paneles.forEach((panel) => { panel.hidden = panel !== visible; });
+    visible.style.setProperty('--dir', dir);
+    visible.classList.add('sale');
+
+    alTerminarAnimacion(visible, () => {
+      if (miTurno !== turno) return;       // ya se pulsó otra pestaña: esta animación ya no manda
+      visible.classList.remove('sale');
+      visible.hidden = true;
+      panelNuevo.style.setProperty('--dir', dir);
+      panelNuevo.hidden = false;
+      panelNuevo.classList.add('entra');   // se queda puesta: la quitamos en el siguiente cambio
     });
   }
 
@@ -88,8 +157,10 @@ function iniciarFiltroSectores() {
 
       botones.forEach((b) => b.setAttribute('aria-pressed', String(b === boton)));
 
-      modulos.forEach((modulo) => {
+      modulos.forEach((modulo, i) => {
         const sectores = modulo.dataset.sectores.split(' ');
+        // Cada módulo cambia 25 ms después del anterior: se ve como una ola
+        modulo.style.setProperty('--retraso-mod', `${i * 25}ms`);
         const recomendado = sector !== 'todos' && sectores.includes(sector);
         modulo.classList.toggle('recomendado', recomendado);
         modulo.classList.toggle('atenuado', sector !== 'todos' && !recomendado);
@@ -103,10 +174,32 @@ function iniciarFiltroSectores() {
    Los datos están separados de la lógica: si queréis cambiar un número o
    añadir un panel, solo tocáis este objeto, no el código que dibuja.
    s = semana, m = mes. up: true sube (verde), false baja (naranja), null neutro.
+   tipo: qué gráfica se dibuja (barras, area, donut, apiladas o medidor).
    ------------------------------------------------------------------------- */
 const PANELES = {
   ventas: {
     nombre: 'Ventas',
+    icono: '<path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/>',
+    tabla: {
+      titulo: 'Últimas ventas',
+      columnas: ['Cliente', 'Concepto', 'Importe', 'Estado'],
+      numericas: [2],          // columnas alineadas a la derecha (los números se leen mejor así)
+      estado: 3,               // columna que se pinta como etiqueta de color
+      filas: [
+        ['María G.', 'Servicio A', '96 €', 'Cobrado'],
+        ['Javier P.', 'Producto C', '42 €', 'Cobrado'],
+        ['Lucía M.', 'Servicio B', '180 €', 'Pendiente'],
+        ['Andrés R.', 'Servicio A', '96 €', 'Cobrado'],
+        ['Carmen L.', 'Producto D', '28 €', 'Cobrado']
+      ]
+    },
+    extra: {
+      tipo: 'reparto',
+      titulo: 'Cómo te pagan',
+      semana: [['Tarjeta', 52], ['Bizum', 21], ['Efectivo', 18], ['Transferencia', 9]],
+      mes: [['Tarjeta', 49], ['Bizum', 23], ['Efectivo', 19], ['Transferencia', 9]]
+    },
+    tipo: 'barras',
     pregunta: '¿Cuánto estoy facturando y qué es lo que más vendo?',
     euros: true,
     grafica: 'Facturado por',
@@ -125,6 +218,28 @@ const PANELES = {
   },
   reservas: {
     nombre: 'Reservas',
+    icono: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+    tabla: {
+      titulo: 'Citas de hoy',
+      columnas: ['Hora', 'Cliente', 'Servicio', 'Estado'],
+      estado: 3,
+      filas: [
+        ['09:00', 'Lucía M.', 'Servicio A', 'Confirmada'],
+        ['10:30', 'Javier P.', 'Servicio B', 'Confirmada'],
+        ['12:00', 'Carmen L.', 'Servicio A', 'Sin confirmar'],
+        ['16:30', 'Andrés R.', 'Servicio C', 'Confirmada'],
+        ['18:00', 'María G.', 'Servicio B', 'Nueva']
+      ]
+    },
+    extra: {
+      tipo: 'mapa',
+      titulo: 'Ocupación por día y franja',
+      unidad: ' %',
+      // [fila, [valor de cada columna]]. null = cerrado
+      semana: [['Mañana', [88, 90, 92, 93, 95, 98]], ['Mediodía', [42, 48, 50, 55, 63, 96]], ['Tarde', [80, 82, 84, 86, 88, null]]],
+      mes: [['Mañana', [86, 88, 89, 89]], ['Mediodía', [46, 49, 50, 51]], ['Tarde', [79, 80, 82, 83]]]
+    },
+    tipo: 'area',
     pregunta: '¿Qué días y horas se llenan, y cuáles se quedan vacías?',
     euros: false,
     grafica: 'Citas por',
@@ -143,6 +258,27 @@ const PANELES = {
   },
   stock: {
     nombre: 'Stock',
+    icono: '<path d="M21 8 12 3 3 8l9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/>',
+    tabla: {
+      titulo: 'Productos bajo mínimo',
+      columnas: ['Producto', 'Quedan', 'Mínimo', 'Proveedor'],
+      numericas: [1, 2],
+      filas: [
+        ['Producto A', '3', '10', 'Proveedor 1'],
+        ['Producto E', '1', '5', 'Proveedor 2'],
+        ['Producto F', '2', '6', 'Proveedor 1'],
+        ['Producto G', '0', '4', 'Proveedor 3']
+      ]
+    },
+    extra: {
+      tipo: 'reparto',
+      titulo: 'Antigüedad del stock',
+      semana: [['Menos de 30 días', 46], ['De 30 a 90 días', 31], ['Más de 90 días', 23]],
+      mes: [['Menos de 30 días', 46], ['De 30 a 90 días', 31], ['Más de 90 días', 23]]
+    },
+    tipo: 'donut',
+    graficaFija: 'Valor del stock por categoría',   // el donut no cambia con el periodo: el stock es "hoy"
+    donut: [['Categoría A', 4740], ['Categoría B', 3370], ['Categoría C', 2620], ['Categoría D', 1750]],
     pregunta: '¿Qué se gasta más y qué tengo que pedir ya?',
     euros: false,
     grafica: 'Unidades gastadas por',
@@ -161,6 +297,26 @@ const PANELES = {
   },
   clientes: {
     nombre: 'Clientes',
+    icono: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/>',
+    tabla: {
+      titulo: 'Llevan tiempo sin venir',
+      columnas: ['Cliente', 'Última visita', 'Visitas', 'Gastado'],
+      numericas: [2, 3],
+      filas: [
+        ['Marcos D.', 'Hace 11 meses', '5', '450 €'],
+        ['Raúl T.', 'Hace 9 meses', '9', '810 €'],
+        ['Elena V.', 'Hace 8 meses', '4', '320 €'],
+        ['Pedro S.', 'Hace 7 meses', '6', '540 €'],
+        ['Sofía N.', 'Hace 7 meses', '3', '210 €']
+      ]
+    },
+    extra: {
+      tipo: 'reparto',
+      titulo: 'Cada cuánto vienen',
+      semana: [['Una vez', 29], ['De 2 a 3 veces', 38], ['4 o más', 33]],
+      mes: [['Una vez', 29], ['De 2 a 3 veces', 38], ['4 o más', 33]]
+    },
+    tipo: 'apiladas',
     pregunta: '¿Mis clientes repiten? ¿Quién lleva tiempo sin venir?',
     euros: false,
     grafica: 'Clientes atendidos por',
@@ -173,12 +329,36 @@ const PANELES = {
     ],
     barrasSemana: [9, 11, 8, 12, 16, 8],
     barrasMes: [57, 63, 60, 68],
+    // De cada barra, cuántos clientes repiten (el resto son nuevos: 11 a la semana, 41 al mes)
+    repitenSemana: [8, 9, 7, 10, 12, 7],
+    repitenMes: [48, 52, 50, 57],
     listaSemana: [['Recomendación', 5], ['Google', 3], ['Redes sociales', 2], ['Pasaba por delante', 1]],
     listaMes: [['Recomendación', 17], ['Google', 12], ['Redes sociales', 8], ['Pasaba por delante', 4]],
     aviso: 'Idea: 18 clientes llevan más de 6 meses sin venir. Mándales un recordatorio.'
   },
   equipo: {
     nombre: 'Equipo',
+    icono: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+    tabla: {
+      titulo: 'Resumen por persona',
+      columnas: ['Persona', 'Trabajadas', 'Facturadas', 'Aprovechamiento'],
+      numericas: [1, 2, 3],
+      // Esta tabla sí cambia con el periodo
+      filasSemana: [['Ana', '42 h', '36 h', '86 %'], ['Luis', '40 h', '31 h', '78 %'], ['Marta', '36 h', '27 h', '75 %']],
+      filasMes: [['Ana', '168 h', '141 h', '84 %'], ['Luis', '166 h', '124 h', '75 %'], ['Marta', '152 h', '106 h', '70 %']]
+    },
+    extra: {
+      tipo: 'mapa',
+      titulo: 'Horas facturadas por persona',
+      unidad: ' h',
+      semana: [['Ana', [7, 7, 5, 7, 8, 2]], ['Luis', [6, 6, 5, 6, 7, 1]], ['Marta', [5, 5, 4, 6, 5, 2]]],
+      mes: [['Ana', [34, 36, 35, 36]], ['Luis', [30, 32, 30, 32]], ['Marta', [26, 27, 26, 27]]]
+    },
+    tipo: 'medidor',
+    graficaFija: 'Aprovechamiento del equipo',
+    // [horas facturadas, horas trabajadas]
+    medidorSemana: [94, 118],
+    medidorMes: [371, 486],
     pregunta: '¿Cuántas horas trabajamos y cuántas se facturan?',
     euros: false,
     grafica: 'Horas facturadas por',
@@ -197,6 +377,13 @@ const PANELES = {
   }
 };
 
+// Color de la etiqueta de estado en las tablas
+const ESTADOS = {
+  'Cobrado': 'bien', 'Confirmada': 'bien',
+  'Pendiente': 'aviso', 'Sin confirmar': 'aviso',
+  'Nueva': 'info'
+};
+
 const DIAS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
 const SEMANAS = ['Sem 1', 'Sem 2', 'Sem 3', 'Sem 4'];
 
@@ -210,9 +397,20 @@ function iniciarDemo() {
 
   // Referencias a los huecos del HTML que vamos a rellenar
   const el = {
+    seccion: document.getElementById('demo'),
+    tablero: document.getElementById('demo-tablero'),
+    icono: document.getElementById('demo-icono'),
+    nombre: document.getElementById('demo-nombre'),
+    contador: document.getElementById('demo-contador'),
+    tablaTitulo: document.getElementById('demo-tabla-titulo'),
+    tabla: document.getElementById('demo-tabla'),
+    extraTitulo: document.getElementById('demo-extra-titulo'),
+    extraPista: document.getElementById('demo-extra-pista'),
+    extra: document.getElementById('demo-extra'),
     pregunta: document.getElementById('demo-pregunta'),
     kpis: document.getElementById('demo-kpis'),
     graficaTitulo: document.getElementById('demo-grafica-titulo'),
+    graficaPista: document.getElementById('demo-grafica-pista'),
     grafica: document.getElementById('demo-grafica'),
     listaTitulo: document.getElementById('demo-lista-titulo'),
     lista: document.getElementById('demo-lista'),
@@ -224,32 +422,90 @@ function iniciarDemo() {
     const boton = crear('button', 'pildora', panel.nombre);
     boton.type = 'button';
     boton.dataset.panel = clave;
-    boton.addEventListener('click', () => { estado.panel = clave; dibujar(); });
+    boton.addEventListener('click', () => cambiarPanel(clave));
     contenedorPaneles.appendChild(boton);
   });
 
   document.querySelectorAll('[data-periodo]').forEach((boton) => {
-    boton.addEventListener('click', () => { estado.periodo = boton.dataset.periodo; dibujar(); });
+    boton.addEventListener('click', () => {
+      if (estado.periodo === boton.dataset.periodo) return;
+      estado.periodo = boton.dataset.periodo;
+      dibujar('periodo');   // con el volteo "tipo marcador" de las cifras
+    });
   });
 
-  function dibujar() {
+  const demo = document.querySelector('.demo');
+  const claves = Object.keys(PANELES);   // ['ventas', 'reservas', ...]: para saber el orden
+  let turno = 0;                         // mismo truco que en las pestañas de productos
+
+  // Cambio de panel: el tablero entero sale girando hacia un lado y,
+  // cuando termina, entra el nuevo desde el otro lado.
+  function cambiarPanel(clave) {
+    if (estado.panel === clave) return;
+    // 1 si el nuevo panel está a la derecha del actual, -1 si está a la izquierda
+    const dir = claves.indexOf(clave) > claves.indexOf(estado.panel) ? 1 : -1;
+    estado.panel = clave;
+    marcarBotones();
+    // Ojo: el color del panel (data-panel) NO lo cambiamos aquí sino en dibujar(),
+    // cuando el tablero viejo ya se ha ido. Si no, el tablero que sale se pintaría
+    // con el color del panel nuevo.
+
+    if (reducirMovimiento()) { dibujar(); return; }
+
+    const miTurno = ++turno;
+    el.tablero.style.setProperty('--dir', dir);
+    el.tablero.classList.remove('entra');
+    el.tablero.classList.add('sale');
+    alTerminarAnimacion(el.tablero, () => {
+      if (miTurno !== turno) return;     // se pulsó otro panel mientras tanto
+      el.tablero.classList.remove('sale');
+      dibujar('panel');
+      el.tablero.classList.add('entra');
+    });
+  }
+
+  function marcarBotones() {
+    contenedorPaneles.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.panel === estado.panel)));
+    document.querySelectorAll('[data-periodo]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.periodo === estado.periodo)));
+  }
+
+  // cambio: 'panel', 'periodo' o nada (primer dibujo, sin animación)
+  function dibujar(cambio) {
     const p = PANELES[estado.panel];
+
+    // Animación de cambio: quitamos las clases, forzamos al navegador a "darse cuenta"
+    // (leer offsetWidth lo obliga a recalcular) y ponemos la que toca. Sin ese paso
+    // intermedio, la animación CSS no se repetiría.
+    if (cambio && !reducirMovimiento()) {
+      demo.classList.remove('demo--cambia', 'demo--periodo');
+      void demo.offsetWidth;
+      demo.classList.add(cambio === 'panel' ? 'demo--cambia' : 'demo--periodo');
+    }
     const semana = estado.periodo === 'semana';
 
     // Botones: marcamos el activo
-    contenedorPaneles.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.panel === estado.panel)));
-    document.querySelectorAll('[data-periodo]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.periodo === estado.periodo)));
+    marcarBotones();
+    // data-panel en la sección: el CSS cambia el color de todo el panel según este valor
+    el.seccion.dataset.panel = estado.panel;
+
+    // Cabecera del panel: icono, nombre y "2 / 5"
+    // Aquí sí usamos innerHTML: el icono es un trozo de SVG escrito por nosotros en los datos,
+    // nunca algo que escriba un usuario (eso sería peligroso)
+    el.icono.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p.icono}</svg>`;
+    el.nombre.textContent = `Panel de ${p.nombre.toLowerCase()}`;
+    el.contador.textContent = `${claves.indexOf(estado.panel) + 1} / ${claves.length}`;
 
     // textContent (y no innerHTML) para meter texto: es más seguro porque
     // nunca interpreta el texto como HTML
     el.pregunta.textContent = p.pregunta;
-    el.graficaTitulo.textContent = `${p.grafica} ${semana ? 'día' : 'semana'}`;
+    el.graficaTitulo.textContent = p.graficaFija || `${p.grafica} ${semana ? 'día' : 'semana'}`;
     el.listaTitulo.textContent = p.listaTitulo;
     el.aviso.textContent = p.aviso;
 
     // KPIs: replaceChildren() vacía el contenedor y mete los nuevos elementos
-    el.kpis.replaceChildren(...p.kpis.map((k) => {
+    el.kpis.replaceChildren(...p.kpis.map((k, i) => {
       const tarjeta = crear('div', 'kpi');
+      tarjeta.style.setProperty('--i', i);   // posición: cada KPI se voltea un poco después
       const clase = k.up === true ? 'kpi__cambio kpi__cambio--sube' : k.up === false ? 'kpi__cambio kpi__cambio--baja' : 'kpi__cambio';
       tarjeta.append(
         crear('div', 'kpi__etiqueta', k.l),
@@ -259,28 +515,12 @@ function iniciarDemo() {
       return tarjeta;
     }));
 
-    // Gráfica de barras: la altura de cada barra es su valor dividido entre el máximo
-    const valores = semana ? p.barrasSemana : p.barrasMes;
-    const etiquetas = semana ? DIAS : SEMANAS;
-    const maximo = Math.max(...valores);
-    const rellenos = [];
-
-    el.grafica.replaceChildren(...valores.map((valor, i) => {
-      const barra = crear('div', 'barra');
-      barra.title = `${etiquetas[i]}: ${formatear(valor, p.euros)}`;   // tooltip al pasar el ratón
-      const relleno = crear('div', 'barra__relleno');
-      relleno.dataset.altura = `${Math.round((valor / maximo) * 85)}%`;
-      rellenos.push(relleno);
-      barra.append(crear('span', 'barra__valor', abreviar(valor, p.euros)), relleno, crear('span', 'barra__etiqueta', etiquetas[i]));
-      return barra;
-    }));
-
-    // Ponemos la altura un fotograma después de crear las barras para que
-    // la transición CSS se vea (de 0 a su altura). requestAnimationFrame
-    // espera al siguiente dibujado del navegador.
-    requestAnimationFrame(() => {
-      rellenos.forEach((r) => { r.style.height = r.dataset.altura; });
-    });
+    // Gráfica: cada panel dice qué tipo usa (p.tipo) y llamamos a la función que la dibuja.
+    // Así añadir un tipo nuevo es escribir una función y apuntarla en GRAFICAS.
+    const tipo = p.tipo || 'barras';
+    el.grafica.className = `grafica grafica--${tipo}`;
+    el.graficaPista.textContent = PISTAS[tipo];
+    GRAFICAS[tipo](el.grafica, p, semana);
 
     // Lista con barras horizontales. Algunos valores son texto ("91 %"),
     // así que con parseFloat sacamos el número para calcular el ancho.
@@ -297,9 +537,331 @@ function iniciarDemo() {
       li.append(cabecera, pista);
       return li;
     }));
+
+    dibujarTabla(el, p, semana);
+    el.extraTitulo.textContent = p.extra.titulo;
+    el.extraPista.textContent = PISTAS[p.extra.tipo];
+    el.extra.className = `extra extra--${p.extra.tipo}`;
+    EXTRAS[p.extra.tipo](el.extra, p.extra, semana);
   }
 
   dibujar();  // primer dibujo al cargar la página
+}
+
+/* -------------------------------------------------------------------------
+   4b. GRÁFICAS DE LA DEMO
+   Cada función recibe el contenedor, los datos del panel y si es semana o mes.
+   Todas siguen el mismo patrón:
+     1) crear los elementos con altura/longitud 0,
+     2) meterlos en la página,
+     3) en el siguiente fotograma (requestAnimationFrame) ponerles su tamaño real:
+        así la transición del CSS anima el cambio.
+   ------------------------------------------------------------------------- */
+const PISTAS = {
+  barras: 'Pasa el ratón por las barras',
+  apiladas: 'Pasa el ratón por las barras',
+  area: 'Pasa el ratón por los puntos',
+  donut: 'Cuánto vale cada categoría',
+  medidor: 'Horas facturadas de las trabajadas',
+  reparto: 'Porcentaje del total',
+  mapa: 'Más color, más alto'
+};
+
+const GRAFICAS = {
+  barras: graficaBarras,
+  apiladas: graficaBarras,   // la misma función: si hay datos de "repiten", parte cada barra en dos
+  area: graficaArea,
+  donut: graficaDonut,
+  medidor: graficaMedidor
+};
+
+// Barras en 3D. En las "apiladas", cada barra lleva dos trozos: repiten (azul) y nuevos (ámbar)
+function graficaBarras(contenedor, p, semana) {
+  const valores = semana ? p.barrasSemana : p.barrasMes;
+  const etiquetas = semana ? DIAS : SEMANAS;
+  const repiten = p.tipo === 'apiladas' ? (semana ? p.repitenSemana : p.repitenMes) : null;
+  const maximo = Math.max(...valores);
+  const prismas = [];
+
+  contenedor.replaceChildren(...valores.map((valor, i) => {
+    const barra = crear('div', 'barra');
+    const prisma = crear('div', 'prisma');
+    prisma.dataset.altura = `${Math.round((valor / maximo) * 78)}%`;
+
+    if (repiten) {
+      const nuevos = valor - repiten[i];
+      barra.title = `${etiquetas[i]}: ${repiten[i]} repiten y ${nuevos} nuevos`;
+      // El primer trozo es el de arriba (el flex va de arriba abajo)
+      prisma.append(trozo('ambar', nuevos / valor), trozo('acento', repiten[i] / valor));
+    } else {
+      barra.title = `${etiquetas[i]}: ${formatear(valor, p.euros)}`;
+      prisma.append(trozo('acento', 1));
+    }
+    prismas.push(prisma);
+    barra.append(crear('span', 'barra__valor', abreviar(valor, p.euros)), prisma, crear('span', 'barra__etiqueta', etiquetas[i]));
+    return barra;
+  }));
+
+  if (repiten) contenedor.append(leyenda([['Repiten', 'var(--acento)'], ['Nuevos', '#F08A24']]));
+  contenedor.setAttribute('aria-label', etiquetas.map((e, i) => `${e}: ${formatear(valores[i], p.euros)}`).join(', '));
+  requestAnimationFrame(() => prismas.forEach((prisma) => { prisma.style.height = prisma.dataset.altura; }));
+
+  // Un trozo de barra: "flex-grow" con la fracción hace que ocupe su parte de la altura
+  function trozo(color, fraccion) {
+    const elemento = crear('div', `prisma__trozo prisma__trozo--${color}`);
+    elemento.style.flex = `${fraccion} 1 0`;
+    return elemento;
+  }
+}
+
+// Área en 3D: una línea con relleno degradado y una "cinta" debajo que le da grosor
+function graficaArea(contenedor, p, semana) {
+  const valores = semana ? p.barrasSemana : p.barrasMes;
+  const etiquetas = semana ? DIAS : SEMANAS;
+  const ancho = 600, alto = 250, margen = 34, base = alto - 34, grosor = 9;
+  const maximo = Math.max(...valores) * 1.15;    // 15 % de aire por arriba
+
+  // Pasamos cada valor a coordenadas (x, y) dentro del dibujo. En SVG la y crece hacia abajo
+  const puntos = valores.map((v, i) => [
+    margen + i * (ancho - 2 * margen) / (valores.length - 1),
+    base - (v / maximo) * (base - 20)
+  ]);
+  const linea = puntos.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join(' ');
+  const ultimo = puntos[puntos.length - 1];
+  const area = `${linea} L${ultimo[0]} ${base} L${puntos[0][0]} ${base} Z`;
+  // La cinta: la línea de ida y, de vuelta, la misma línea unos píxeles más abajo
+  const cinta = linea + ' ' + puntos.slice().reverse().map(([x, y]) => `L${x.toFixed(1)} ${(y + grosor).toFixed(1)}`).join(' ') + ' Z';
+
+  const lienzo = svg('svg', { viewBox: `0 0 ${ancho} ${alto + grosor}`, 'aria-hidden': 'true' });
+  const defs = svg('defs');
+  const degradado = svg('linearGradient', { id: 'area-degradado', x1: 0, y1: 0, x2: 0, y2: 1 });
+  // El color de los "stop" lo pone el CSS (clase acento), para que siga al color del panel
+  degradado.append(svg('stop', { offset: '0%', class: 'acento', 'stop-opacity': .55 }),
+                   svg('stop', { offset: '100%', class: 'acento', 'stop-opacity': 0 }));
+  defs.append(degradado);
+  lienzo.append(defs);
+
+  for (let k = 0; k < 4; k++) {                  // 4 líneas de guía horizontales
+    const y = base - k * (base - 20) / 3;
+    lienzo.append(svg('line', { x1: margen, x2: ancho - margen, y1: y, y2: y, class: 'area3d__guia' }));
+  }
+  lienzo.append(
+    svg('path', { d: area, fill: 'url(#area-degradado)', class: 'area3d__relleno' }),
+    svg('path', { d: cinta, class: 'area3d__cinta' }),
+    svg('path', { d: linea, class: 'area3d__linea', pathLength: 1 })
+  );
+  puntos.forEach(([x, y], i) => {
+    const punto = svg('circle', { cx: x, cy: y, r: 6, class: 'area3d__punto' });
+    punto.style.transitionDelay = `${0.4 + i * 0.12}s`;    // aparecen detrás de la línea
+    const titulo = svg('title');                          // <title> en SVG = tooltip
+    titulo.textContent = `${etiquetas[i]}: ${formatear(valores[i], p.euros)}`;
+    punto.append(titulo);
+    const cifra = svg('text', { x, y: y - 14, class: 'area3d__texto' });
+    cifra.textContent = abreviar(valores[i], p.euros);
+    const etiqueta = svg('text', { x, y: alto + grosor - 4, class: 'area3d__texto' });
+    etiqueta.textContent = etiquetas[i];
+    lienzo.append(punto, cifra, etiqueta);
+  });
+
+  const escena = crear('div', 'area3d');
+  escena.append(lienzo);
+  contenedor.replaceChildren(escena);
+  contenedor.setAttribute('aria-label', etiquetas.map((e, i) => `${e}: ${formatear(valores[i], p.euros)}`).join(', '));
+  // Doble fotograma: el primero pinta todo "apagado" y en el segundo encendemos la animación
+  requestAnimationFrame(() => requestAnimationFrame(() => escena.classList.add('dibujada')));
+}
+
+// Donut en 3D: capas iguales apiladas con translateZ; las de abajo, más oscuras, forman el canto
+function graficaDonut(contenedor, p) {
+  // Variables CSS dentro del degradado: los colores salen del color del panel
+  const colores = ['var(--acento)', 'var(--acento-claro)', 'var(--acento-oscuro)', '#64748B'];
+  const total = p.donut.reduce((suma, [, valor]) => suma + valor, 0);
+
+  // conic-gradient: cada categoría ocupa su porción de los 360 grados
+  let acumulado = 0;
+  const tramos = p.donut.map(([, valor], i) => {
+    const desde = (acumulado / total) * 360;
+    acumulado += valor;
+    const hasta = (acumulado / total) * 360;
+    return `${colores[i]} ${desde.toFixed(1)}deg ${hasta.toFixed(1)}deg`;
+  });
+  const fondo = `conic-gradient(${tramos.join(', ')})`;
+
+  const disco = crear('div', 'donut3d__disco');
+  const CAPAS = 14;
+  for (let k = CAPAS - 1; k >= 0; k--) {
+    const capa = crear('div', 'donut3d__capa' + (k > 0 ? ' donut3d__capa--canto' : ''));
+    capa.style.background = fondo;
+    capa.style.transform = `translateZ(${-k * 1.5}px)`;   // cada capa, 1,5 px más abajo
+    disco.append(capa);
+  }
+  const escenario = crear('div', 'donut3d__escenario');
+  escenario.append(disco);
+
+  const lista = crear('ul', 'donut3d__leyenda');
+  const totalTexto = crear('li', 'donut3d__total', formatear(total, true));
+  totalTexto.append(crear('small', '', 'Valor total del stock'));
+  lista.append(totalTexto);
+  p.donut.forEach(([nombre, valor], i) => {
+    const fila = document.createElement('li');
+    const muestra = crear('span', 'muestra');
+    muestra.style.setProperty('--color', colores[i]);
+    fila.append(muestra, crear('span', '', nombre), crear('span', '', `${formatear(valor, true)} · ${Math.round(valor / total * 100)} %`));
+    lista.append(fila);
+  });
+
+  const envoltorio = crear('div', 'donut3d');
+  envoltorio.append(escenario, lista);
+  contenedor.replaceChildren(envoltorio);
+  contenedor.setAttribute('aria-label', p.donut.map(([n, v]) => `${n}: ${formatear(v, true)}`).join(', '));
+}
+
+// Medidor en 3D: medio círculo que se llena con el % de horas facturadas
+function graficaMedidor(contenedor, p, semana) {
+  const [facturadas, trabajadas] = semana ? p.medidorSemana : p.medidorMes;
+  const porcentaje = Math.round((facturadas / trabajadas) * 100);
+  const arco = 'M 40 160 A 120 120 0 0 1 280 160';   // medio círculo de radio 120
+
+  const lienzo = svg('svg', { viewBox: '0 0 320 200', 'aria-hidden': 'true' });
+  const defs = svg('defs');
+  const degradado = svg('linearGradient', { id: 'medidor-degradado', x1: 0, y1: 0, x2: 1, y2: 0 });
+  degradado.append(svg('stop', { offset: '0%', class: 'acento' }), svg('stop', { offset: '100%', class: 'acento-claro' }));
+  defs.append(degradado);
+
+  const canto = svg('path', { d: arco, class: 'medidor3d__canto', pathLength: 100, transform: 'translate(0 9)' });
+  const valor = svg('path', { d: arco, class: 'medidor3d__valor', pathLength: 100, stroke: 'url(#medidor-degradado)' });
+  const cifra = svg('text', { x: 160, y: 150, class: 'medidor3d__cifra' });
+  cifra.textContent = `${porcentaje} %`;
+  const cero = svg('text', { x: 40, y: 196, class: 'medidor3d__escala' });
+  cero.textContent = '0 %';
+  const cien = svg('text', { x: 280, y: 196, class: 'medidor3d__escala' });
+  cien.textContent = '100 %';
+  lienzo.append(defs, svg('path', { d: arco, class: 'medidor3d__pista', transform: 'translate(0 9)' }),
+                svg('path', { d: arco, class: 'medidor3d__pista' }), canto, valor, cifra, cero, cien);
+
+  const texto = document.createElement('p');
+  texto.append(crear('strong', '', `${facturadas} h`), ` facturadas de ${trabajadas} h trabajadas`);
+  const envoltorio = crear('div', 'medidor3d');
+  envoltorio.append(lienzo, texto);
+  contenedor.replaceChildren(envoltorio);
+  contenedor.setAttribute('aria-label', `Aprovechamiento ${porcentaje} %: ${facturadas} horas facturadas de ${trabajadas} trabajadas`);
+
+  // dashoffset 100 = vacío; 100 - porcentaje = lleno hasta ese punto
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    canto.style.strokeDashoffset = valor.style.strokeDashoffset = String(100 - porcentaje);
+  }));
+}
+
+// Tabla de detalle. Usamos <table> de verdad (no divs): así el lector de pantalla
+// entiende filas y columnas, y "th scope=col" dice que es la cabecera de cada columna.
+function dibujarTabla(el, p, semana) {
+  const t = p.tabla;
+  const filas = t.filas || (semana ? t.filasSemana : t.filasMes);
+  const numericas = t.numericas || [];
+  el.tablaTitulo.textContent = t.titulo;
+
+  const cabecera = document.createElement('thead');
+  const filaCabecera = document.createElement('tr');
+  t.columnas.forEach((columna, i) => {
+    const th = crear('th', numericas.includes(i) ? 'num' : '', columna);
+    th.scope = 'col';
+    filaCabecera.append(th);
+  });
+  cabecera.append(filaCabecera);
+
+  const cuerpo = document.createElement('tbody');
+  filas.forEach((fila, f) => {
+    const tr = document.createElement('tr');
+    tr.style.setProperty('--i', f);          // para que las filas entren una detrás de otra
+    fila.forEach((valor, i) => {
+      const td = crear('td', numericas.includes(i) ? 'num' : '');
+      if (i === t.estado) td.append(crear('span', `estado-mini estado-mini--${ESTADOS[valor] || 'info'}`, valor));
+      else td.textContent = valor;
+      tr.append(td);
+    });
+    cuerpo.append(tr);
+  });
+  el.tabla.replaceChildren(cabecera, cuerpo);
+}
+
+/* Gráficas de la fila extra */
+const EXTRAS = { reparto: extraReparto, mapa: extraMapa };
+
+// Reparto: una barra gruesa en 3D partida en trozos que suman 100 %
+function extraReparto(contenedor, x, semana) {
+  const datos = semana ? x.semana : x.mes;
+  const barra = crear('div', 'reparto__barra');
+  const trozos = datos.map(([nombre, valor], i) => {
+    const trozo = crear('div', `reparto__trozo reparto__trozo--${i}`);
+    trozo.title = `${nombre}: ${valor} %`;
+    trozo.dataset.valor = valor;
+    barra.append(trozo);
+    return trozo;
+  });
+  const lista = crear('ul', 'reparto__leyenda');
+  datos.forEach(([nombre, valor], i) => {
+    const fila = document.createElement('li');
+    fila.append(crear('span', `reparto__muestra reparto__trozo--${i}`), crear('span', '', nombre), crear('strong', '', `${valor} %`));
+    lista.append(fila);
+  });
+  const escena = crear('div', 'reparto');
+  escena.append(barra, lista);
+  contenedor.replaceChildren(escena);
+  contenedor.setAttribute('aria-label', datos.map(([n, v]) => `${n}: ${v} %`).join(', '));
+  // flex-basis de 0 al porcentaje: los trozos "crecen" a su tamaño
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    trozos.forEach((trozo) => { trozo.style.flexBasis = `${trozo.dataset.valor}%`; });
+  }));
+}
+
+// Mapa de calor en 3D: una rejilla inclinada donde cada casilla sube y se colorea según su valor
+function extraMapa(contenedor, x, semana) {
+  const columnas = semana ? DIAS : SEMANAS;
+  const filas = semana ? x.semana : x.mes;
+  // flatMap junta los valores de todas las filas en una sola lista; quitamos los null (cerrado)
+  const maximo = Math.max(...filas.flatMap(([, valores]) => valores.filter((v) => v !== null)));
+
+  const rejilla = crear('div', 'mapa');
+  rejilla.style.setProperty('--columnas', columnas.length);
+  rejilla.append(crear('span', ''), ...columnas.map((c) => crear('span', 'mapa__columna', c)));
+  let n = 0;
+  filas.forEach(([nombre, valores]) => {
+    rejilla.append(crear('span', 'mapa__fila', nombre));
+    valores.forEach((valor, i) => {
+      const cerrado = valor === null;
+      const celda = crear('span', 'mapa__celda' + (cerrado ? ' mapa__celda--cerrado' : ''), cerrado ? '—' : `${valor}${x.unidad}`);
+      if (!cerrado) celda.style.setProperty('--n', (valor / maximo).toFixed(2));   // de 0 a 1
+      celda.style.setProperty('--i', n++);
+      celda.title = `${nombre}, ${columnas[i]}: ${cerrado ? 'cerrado' : valor + x.unidad}`;
+      rejilla.append(celda);
+    });
+  });
+  const escena = crear('div', 'mapa__escena');
+  escena.append(rejilla);
+  contenedor.replaceChildren(escena);
+  contenedor.setAttribute('aria-label', filas.map(([nombre, valores]) =>
+    `${nombre}: ${valores.map((v, i) => `${columnas[i]} ${v === null ? 'cerrado' : v + x.unidad}`).join(', ')}`).join('. '));
+}
+
+// Leyenda pequeña: [['Repiten', color], ...]
+function leyenda(elementos) {
+  const lista = crear('ul', 'grafica__leyenda');
+  elementos.forEach(([texto, color]) => {
+    const fila = document.createElement('li');
+    const muestra = crear('span', 'muestra');
+    muestra.style.setProperty('--color', color);
+    fila.append(muestra, texto);
+    lista.append(fila);
+  });
+  return lista;
+}
+
+// Crea un elemento SVG. Ojo: los SVG necesitan createElementNS con su "espacio de nombres";
+// con createElement normal el navegador no los dibuja
+function svg(etiqueta, atributos = {}) {
+  const elemento = document.createElementNS('http://www.w3.org/2000/svg', etiqueta);
+  Object.entries(atributos).forEach(([nombre, valor]) => elemento.setAttribute(nombre, valor));
+  return elemento;
 }
 
 /* -------------------------------------------------------------------------
@@ -367,8 +929,242 @@ function iniciarFormulario() {
 }
 
 /* -------------------------------------------------------------------------
+   7. MAQUETA EN 3D DE LA PORTADA
+   - Con ratón: la ventana gira un poco siguiendo al cursor y, si lo dejas
+     encima un momento, se "despieza" en 3D (clase .desplegada).
+   - Botón «Ver en 3D»: despliega y la deja así hasta volver a pulsarlo.
+     Es la forma de verlo en el móvil, donde no hay "ratón encima".
+   ------------------------------------------------------------------------- */
+function iniciarVentana3D() {
+  const figura = document.querySelector('.ventana--3d');
+  if (!figura) return;
+  const marco = figura.querySelector('.ventana__marco');
+  const boton = figura.querySelector('.ventana__boton');
+  const textoBoton = figura.querySelector('.ventana__boton-texto');
+
+  let fijada = false;   // true si se ha pulsado el botón: no se pliega al quitar el ratón
+  let espera = null;    // temporizador para no desplegar si el ratón solo "pasa de largo"
+
+  const desplegar = (si) => figura.classList.toggle('desplegada', si);
+
+  boton.addEventListener('click', () => {
+    fijada = !fijada;
+    desplegar(fijada);
+    boton.setAttribute('aria-pressed', String(fijada));
+    textoBoton.textContent = fijada ? 'Montar' : 'Ver en 3D';
+  });
+
+  const conRaton = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+  if (!conRaton || reducirMovimiento()) return;
+
+  figura.addEventListener('pointerenter', () => {
+    espera = setTimeout(() => desplegar(true), 250);   // 250 ms encima = quiere verlo
+  });
+
+  figura.addEventListener('pointermove', (evento) => {
+    const caja = figura.getBoundingClientRect();
+    // Posición del ratón de -0,5 (izquierda/arriba) a 0,5 (derecha/abajo)
+    const x = (evento.clientX - caja.left) / caja.width - 0.5;
+    const y = (evento.clientY - caja.top) / caja.height - 0.5;
+    // Giro normal (ventana montada)
+    marco.style.setProperty('--giro-y', `${x * 14}deg`);
+    marco.style.setProperty('--giro-x', `${-y * 10}deg`);
+    // Giro en el despiece: más amplio, para "rodear" las capas con el ratón
+    marco.style.setProperty('--giro-y-d', `${x * 30}deg`);
+    marco.style.setProperty('--giro-x-d', `${-y * 12}deg`);
+  });
+
+  figura.addEventListener('pointerleave', () => {
+    clearTimeout(espera);
+    if (!fijada) desplegar(false);
+    ['--giro-y', '--giro-x', '--giro-y-d', '--giro-x-d'].forEach((v) => marco.style.removeProperty(v));
+  });
+}
+
+/* -------------------------------------------------------------------------
+   7b. TARJETAS QUE SE INCLINAN EN 3D (planes, KPI, pasos, equipo...)
+   En vez de poner un "escuchador" en cada tarjeta, ponemos UNO en todo el
+   documento y miramos sobre qué tarjeta está el ratón con closest().
+   Esto se llama "delegación de eventos" y tiene una ventaja: funciona también
+   con tarjetas que se crean después (los KPI de la demo se crean de nuevo
+   cada vez que cambias de panel).
+   ------------------------------------------------------------------------- */
+// [selector, grados máximos de giro]. Las tarjetas grandes giran menos
+const INCLINABLES = [
+  ['.plan', 16], ['.kpi', 18], ['.persona', 18], ['.pasos li', 14],
+  ['.producto .tarjetas li', 14], ['.web-precio__caja', 10],
+  ['.caja', 6], ['.flujo', 6], ['.calculadora', 6]
+];
+const SELECTOR_INCLINABLES = INCLINABLES.map(([selector]) => selector).join(',');
+
+function iniciarInclinables() {
+  const conRaton = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+  if (!conRaton || reducirMovimiento()) return;
+
+  let actual = null;   // la tarjeta que se está inclinando ahora
+
+  function soltar(elemento) {
+    if (!elemento) return;
+    ['--rx', '--ry', '--mx', '--my'].forEach((v) => elemento.style.removeProperty(v));
+  }
+
+  document.addEventListener('pointermove', (evento) => {
+    const elemento = evento.target.closest(SELECTOR_INCLINABLES);
+    if (elemento !== actual) { soltar(actual); actual = elemento; }
+    if (!elemento) return;
+
+    const [, grados] = INCLINABLES.find(([selector]) => elemento.matches(selector));
+    const caja = elemento.getBoundingClientRect();
+    const x = (evento.clientX - caja.left) / caja.width;    // 0 (izquierda) a 1 (derecha)
+    const y = (evento.clientY - caja.top) / caja.height;    // 0 (arriba) a 1 (abajo)
+    elemento.style.setProperty('--ry', `${(x - 0.5) * grados}deg`);
+    elemento.style.setProperty('--rx', `${(0.5 - y) * grados * 0.75}deg`);
+    elemento.style.setProperty('--mx', `${x * 100}%`);
+    elemento.style.setProperty('--my', `${y * 100}%`);
+  });
+
+  // Si el ratón sale de la ventana del navegador, soltamos la tarjeta
+  document.documentElement.addEventListener('pointerleave', () => { soltar(actual); actual = null; });
+}
+
+/* -------------------------------------------------------------------------
+   8. APARECER AL HACER SCROLL
+   IntersectionObserver avisa cuando un elemento entra en pantalla. Es mucho
+   más eficiente que escuchar el scroll y calcular posiciones a mano.
+   ------------------------------------------------------------------------- */
+function iniciarRevelado() {
+  if (reducirMovimiento() || !('IntersectionObserver' in window)) return;
+
+  const selector = [
+    '.seccion__cabecera', '.modulos', '.demo', '.flujo', '.auto__lado', '.pasos li',
+    '.nosotros__texto', '.equipo', '.plan', '.web-precio', '.faq', '.contacto__texto', '.formulario'
+  ].join(',');
+
+  const observador = new IntersectionObserver((entradas) => {
+    entradas.forEach((entrada) => {
+      if (!entrada.isIntersecting) return;
+      const elemento = entrada.target;
+      elemento.classList.add('visible');
+      observador.unobserve(elemento);      // ya ha aparecido: dejamos de vigilarlo
+      // Al terminar, quitamos las clases para que vuelvan sus transiciones normales (hover...)
+      alTerminarTransicion(elemento, () => {
+        elemento.classList.remove('revelar', 'visible');
+        elemento.style.removeProperty('--retraso');
+      });
+    });
+  }, { rootMargin: '0px 0px -8% 0px' });   // aparece un poco después de asomar por abajo
+
+  document.querySelectorAll(selector).forEach((elemento) => {
+    // Los hermanos del mismo grupo (los 4 planes, los 4 pasos) salen uno detrás de otro
+    const hermanos = Array.from(elemento.parentElement.children).filter((h) => h.matches(selector));
+    elemento.style.setProperty('--retraso', `${Math.min(hermanos.indexOf(elemento), 5) * 90}ms`);
+    elemento.classList.add('revelar');
+    observador.observe(elemento);
+  });
+}
+
+/* -------------------------------------------------------------------------
+   9. SOMBRA EN LA CABECERA AL BAJAR
+   { passive: true } le promete al navegador que no vamos a bloquear el scroll,
+   y así puede desplazar la página sin esperar a nuestro código.
+   ------------------------------------------------------------------------- */
+function iniciarCabecera() {
+  const cabecera = document.querySelector('.cabecera');
+  if (!cabecera) return;
+  const actualizar = () => cabecera.classList.toggle('con-sombra', window.scrollY > 8);
+  window.addEventListener('scroll', actualizar, { passive: true });
+  actualizar();
+}
+
+/* -------------------------------------------------------------------------
+   10. CALCULADORA DE AUTOMATIZACIONES
+   Coste al mes = horas a la semana × coste por hora × 4,3
+   (un mes tiene de media 4,3 semanas: 52 semanas / 12 meses).
+   ------------------------------------------------------------------------- */
+function iniciarCalculadora() {
+  const formulario = document.getElementById('calculadora');
+  if (!formulario) return;
+  const horas = document.getElementById('calc-horas');
+  const coste = document.getElementById('calc-coste');
+  const salidaMes = document.getElementById('calc-mes');
+  const salidaAnio = document.getElementById('calc-anio');
+
+  // Convierte lo escrito en número. Si está vacío o no es un número, cuenta como 0
+  const leer = (campo) => Math.max(0, parseFloat(campo.value) || 0);
+
+  const resultado = formulario.querySelector('.calculadora__resultado');
+
+  function calcular() {
+    const alMes = leer(horas) * leer(coste) * 4.3;
+    const texto = `${miles(alMes)} €`;
+    if (texto === salidaMes.textContent) return;   // no ha cambiado: no animamos
+    salidaMes.textContent = texto;
+    salidaAnio.textContent = `${miles(alMes * 12)} €`;
+    // Mismo truco que en la demo para repetir la animación
+    resultado.classList.remove('cambia');
+    void resultado.offsetWidth;
+    resultado.classList.add('cambia');
+  }
+
+  // "input" salta con cada tecla, no solo al salir del campo: el resultado se ve al momento
+  horas.addEventListener('input', calcular);
+  coste.addEventListener('input', calcular);
+  // Si alguien pulsa Enter dentro de la calculadora, que no recargue la página
+  formulario.addEventListener('submit', (evento) => evento.preventDefault());
+  calcular();
+}
+
+/* -------------------------------------------------------------------------
+   11. ENLACES QUE ELIGEN EL INTERÉS DEL FORMULARIO
+   Un enlace con data-interes="Automatizar una tarea" lleva al formulario
+   con esa opción ya elegida en "¿Qué te interesa?". Un paso menos para el cliente.
+   ------------------------------------------------------------------------- */
+function iniciarEnlacesInteres() {
+  const desplegable = document.getElementById('interes');
+  if (!desplegable) return;
+  document.querySelectorAll('[data-interes]').forEach((enlace) => {
+    enlace.addEventListener('click', () => { desplegable.value = enlace.dataset.interes; });
+  });
+}
+
+/* -------------------------------------------------------------------------
    AYUDANTES (funciones pequeñas que usamos varias veces)
    ------------------------------------------------------------------------- */
+
+// ¿Ha pedido la persona en su sistema que haya menos animaciones?
+function reducirMovimiento() {
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+// Ejecuta "callback" cuando termina la animación CSS del propio elemento.
+// Las animaciones de los hijos también avisan (el evento "sube" al padre),
+// así que comprobamos que el aviso venga del elemento y no de una tarjeta de dentro.
+function alTerminarAnimacion(elemento, callback) {
+  function manejador(evento) {
+    if (evento.target !== elemento) return;
+    elemento.removeEventListener('animationend', manejador);
+    callback();
+  }
+  elemento.addEventListener('animationend', manejador);
+}
+
+// Lo mismo, para transiciones. Esperamos a la de "opacity" (la última en acabar)
+function alTerminarTransicion(elemento, callback) {
+  function manejador(evento) {
+    if (evento.target !== elemento || evento.propertyName !== 'opacity') return;
+    elemento.removeEventListener('transitionend', manejador);
+    callback();
+  }
+  elemento.addEventListener('transitionend', manejador);
+}
+
+// 3096 -> "3.096". Lo hacemos a mano porque toLocaleString('es-ES') no pone
+// el punto en números de 4 cifras (es la norma de la RAE, pero en precios queda raro).
+// La expresión regular busca posiciones con grupos de 3 cifras detrás y pone un punto.
+function miles(numero) {
+  return String(Math.round(numero)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+}
+
 
 // Crea un elemento con una clase y un texto en una sola línea
 function crear(etiqueta, clase, texto) {
@@ -378,9 +1174,9 @@ function crear(etiqueta, clase, texto) {
   return elemento;
 }
 
-// 4260 -> "4.260 €" (toLocaleString pone los puntos de miles a la española)
+// 4260 -> "4.260 €". Usamos miles() (más abajo) para que el punto salga siempre igual
 function formatear(numero, euros) {
-  return numero.toLocaleString('es-ES') + (euros ? ' €' : '');
+  return miles(numero) + (euros ? ' €' : '');
 }
 
 // 4260 -> "4,3k" para que quepa encima de la barra
@@ -399,4 +1195,10 @@ iniciarFiltroSectores();
 iniciarDemo();
 iniciarPrecios();
 iniciarFormulario();
+iniciarVentana3D();
+iniciarInclinables();
+iniciarRevelado();
+iniciarCabecera();
+iniciarCalculadora();
+iniciarEnlacesInteres();
 document.getElementById('anio').textContent = new Date().getFullYear();

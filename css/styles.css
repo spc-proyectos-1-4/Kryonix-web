@@ -512,7 +512,7 @@ a:hover { color: var(--azul-oscuro); }
 .ranking__fila { display: flex; justify-content: space-between; gap: 8px; font-size: .875rem; margin-bottom: 6px; }
 .ranking__fila span:last-child { color: var(--texto-sobre-oscuro); }
 .ranking__pista { height: 8px; background: var(--oscuro-borde); border-radius: 99px; }
-.ranking__barra { height: 100%; background: var(--ambar); border-radius: 99px; transition: width .45s ease; }
+.ranking__barra { height: 100%; background: var(--acento, var(--ambar)); border-radius: 99px; transition: width .45s ease; }
 .alerta {
   margin-top: auto;
   background: #2A2113;
@@ -538,7 +538,8 @@ a:hover { color: var(--azul-oscuro); }
 /* --- Precios --- */
 .precios__cabecera { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 24px; margin-bottom: 36px; }
 .precios__cabecera .seccion__cabecera { margin-bottom: 0; }
-.planes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 16px; }
+/* minmax 210 px: así caben los 5 planes en una fila en ordenador */
+.planes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 16px; }
 .plan {
   display: flex;
   flex-direction: column;
@@ -683,3 +684,1130 @@ a:hover { color: var(--azul-oscuro); }
   margin-bottom: 8px;
 }
 .persona p { font-size: .9rem; color: var(--tinta-suave); }
+/* =========================================================================
+   6. TOQUES DE MARCA Y MOVIMIENTO
+   Todo lo de este bloque es "decoración": si se borrara, la web seguiría
+   funcionando igual. Por eso va aparte, al final, y no mezclado con lo de arriba.
+   Las reglas de aquí abajo pisan a las de arriba porque, a igual
+   especificidad, gana la que va después en el archivo (la "cascada" del CSS).
+   ========================================================================= */
+
+/* Curva de animación propia: arranca rápido y frena suave al final.
+   La guardamos en una variable para que todos los movimientos se sientan iguales */
+:root {
+  --curva: cubic-bezier(.2, .8, .2, 1);
+  --curva-rebote: cubic-bezier(.3, 1.35, .5, 1);   /* se pasa un poco y vuelve: efecto "muelle" */
+}
+
+/* --- Antetítulo con una rayita ámbar delante ---
+   Repite el color del logo en cada sección: así la marca aparece por toda la web */
+.antetitulo { display: flex; align-items: center; gap: 10px; width: fit-content; }
+.antetitulo::before {
+  content: "";
+  width: 22px; height: 3px;
+  border-radius: 3px;
+  background: var(--ambar);
+}
+
+/* --- Nueva etiqueta "Nuevo" dentro de una pestaña --- */
+.nuevo {
+  margin-left: 6px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--ambar);
+  color: var(--tinta);
+  font-size: .68rem;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  vertical-align: 1px;
+}
+
+/* --- Cabecera: sombra al bajar --- (el JS añade .con-sombra) */
+.cabecera { transition: box-shadow .3s ease; }
+.cabecera.con-sombra { box-shadow: 0 6px 24px rgba(14, 23, 38, .08); }
+
+/* --- Portada: fondo con brillo de marca y una rejilla de puntos ---
+   ::before es una capa extra detrás del contenido (z-index: -1). "isolation: isolate"
+   crea un nuevo contexto de capas, para que el -1 no se vaya detrás del body */
+.portada { position: relative; isolation: isolate; overflow: hidden; }
+.portada::before {
+  content: "";
+  position: absolute; inset: 0; z-index: -1;
+  background:
+    radial-gradient(620px 420px at 82% 28%, rgba(31, 95, 224, .14), transparent 70%),
+    radial-gradient(520px 380px at 70% 88%, rgba(240, 138, 36, .16), transparent 70%),
+    radial-gradient(circle at 1px 1px, rgba(14, 23, 38, .10) 1px, transparent 0) 0 0 / 22px 22px;
+  /* mask-image: la capa se va desvaneciendo hacia abajo en vez de cortarse de golpe */
+  -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent);
+  mask-image: linear-gradient(to bottom, #000 55%, transparent);
+}
+
+/* --- Maqueta de la app en 3D ---
+   perspective: a qué distancia está "el ojo". Cuanto menor, más exagerado el 3D.
+   La ventana empieza un poco girada (--giro-y/--giro-x) y el JS cambia esas
+   variables según dónde esté el ratón */
+.ventana--3d { perspective: 1600px; animation: aparecer-3d 1s var(--curva) .1s backwards; }
+.ventana--3d .ventana__marco {
+  position: relative;
+  /* Mismas funciones (y en el mismo orden) que en el estado "desplegada": así el navegador
+     puede animar de uno a otro girando cada eje, sin saltos raros */
+  transform: rotateX(var(--giro-x, 5deg)) rotateY(var(--giro-y, -12deg)) rotateZ(0deg) scale(1);
+  transform-style: preserve-3d;          /* los hijos también viven en 3D (pueden ir "delante") */
+  transition: transform .9s var(--curva);
+  box-shadow: 30px 40px 70px -10px rgba(14, 23, 38, .30);
+}
+.ventana--3d .ventana__contenido { transform-style: preserve-3d; }
+/* translateZ adelanta cada capa hacia nosotros: al girar, se mueven distinto (efecto profundidad) */
+.ventana--3d .ventana__kpis { transform: translateZ(26px); }
+.ventana--3d .ordenes li { transform: translateZ(12px); background: var(--blanco); }
+@keyframes aparecer-3d {
+  from { opacity: 0; transform: translateY(30px); }
+}
+
+/* Aviso flotante de "pedido preparado" */
+.ventana__aviso {
+  position: absolute;
+  left: -26px; bottom: 58px;
+  display: flex; align-items: center; gap: 10px;
+  max-width: 300px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--blanco);
+  color: var(--tinta);
+  font-size: .78rem;
+  line-height: 1.3;
+  box-shadow: 0 20px 40px rgba(14, 23, 38, .28), 0 0 0 1px rgba(14, 23, 38, .06);
+  transform: translateZ(70px);
+  transition: transform .9s var(--curva) .3s;
+  /* "translate" (sin transform) es una propiedad aparte: así podemos animarla
+     sin pisar el translateZ de arriba */
+  animation: flotar 5s ease-in-out 1.2s infinite, aparecer-aviso .6s var(--curva-rebote) .9s backwards;
+}
+.ventana__aviso-icono {
+  flex: none;
+  display: grid; place-items: center;
+  width: 32px; height: 32px;
+  border-radius: 10px;
+  background: #FFF4E8; color: var(--ambar-texto);
+}
+.ventana__aviso-texto { color: var(--tinta-suave); white-space: nowrap; }   /* nowrap: el texto no se parte en dos líneas */
+.ventana__aviso-texto strong { display: block; color: var(--tinta); font-size: .85rem; }
+.ventana__aviso-boton {
+  flex: none;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--azul); color: var(--blanco);
+  font-weight: 600;
+}
+@keyframes flotar { 50% { translate: 0 -8px; } }
+@keyframes aparecer-aviso { from { opacity: 0; scale: .8; } }
+/* En pantallas estrechas no hay hueco a la izquierda: lo metemos dentro */
+@media (max-width: 560px) {
+  .ventana__aviso { left: 10px; right: 10px; bottom: 14px; max-width: none; }
+  /* En el móvil, menos giro: con tan poco ancho, el texto girado se lee peor */
+  .ventana--3d .ventana__marco { --giro-y: -6deg; --giro-x: 3deg; }
+}
+
+/* --- Pestañas con un fondo que se desliza ---
+   Con JS (clase .pestanas--animadas) la pestaña activa ya no pinta su propio fondo:
+   lo pinta .pestanas__indicador, que el JS mueve debajo de la pestaña elegida */
+.pestanas { position: relative; }
+.pestanas__indicador { display: none; }
+.pestanas--animadas .pestanas__indicador {
+  display: block;
+  position: absolute; left: 0; top: 0; z-index: 0;
+  border-radius: 999px;
+  background: var(--tinta);
+  box-shadow: 0 8px 18px rgba(14, 23, 38, .22);
+  transition: transform .5s var(--curva-rebote), width .5s var(--curva), height .5s var(--curva);
+}
+.pestanas--animadas .pildora { position: relative; z-index: 1; transition: color .3s ease, border-color .3s ease, background-color .3s ease; }
+.pestanas--animadas .pildora[aria-selected="true"] { background: transparent; border-color: transparent; }
+
+/* --- Paneles de producto que giran en 3D, como las caras de un cubo ---
+   transform-origin con Z negativa: el eje de giro está "detrás" del panel,
+   así gira como la cara de un cubo y no como una puerta.
+   --dir vale 1 (vamos a la derecha) o -1 (a la izquierda): lo pone el JS */
+.productos__escena { perspective: 1800px; }
+.producto { transform-origin: 50% 50% -320px; backface-visibility: hidden; }
+.producto.sale { animation: cara-sale .3s ease-in forwards; }
+.producto.entra { animation: cara-entra .6s var(--curva) backwards; }
+@keyframes cara-sale {
+  to { transform: rotateY(calc(var(--dir, 1) * -80deg)); opacity: 0; }
+}
+@keyframes cara-entra {
+  from { transform: rotateY(calc(var(--dir, 1) * 80deg)); opacity: 0; }
+}
+/* Las tarjetas del panel que entra aparecen una detrás de otra (retraso escalonado) */
+.producto.entra .tarjetas li { animation: tarjeta-entra .5s var(--curva) backwards; }
+.producto.entra .tarjetas li:nth-child(1) { animation-delay: .18s; }
+.producto.entra .tarjetas li:nth-child(2) { animation-delay: .23s; }
+.producto.entra .tarjetas li:nth-child(3) { animation-delay: .28s; }
+.producto.entra .tarjetas li:nth-child(4) { animation-delay: .33s; }
+.producto.entra .tarjetas li:nth-child(5) { animation-delay: .38s; }
+.producto.entra .tarjetas li:nth-child(6) { animation-delay: .43s; }
+@keyframes tarjeta-entra {
+  from { opacity: 0; transform: translateY(18px) scale(.97); }
+}
+
+/* --- Tarjetas: una línea con los colores de la marca aparece al pasar el ratón --- */
+.tarjetas li, .modulo { position: relative; overflow: hidden; }
+.tarjetas li::before, .modulo::before {
+  content: "";
+  position: absolute; left: 0; right: 0; top: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--azul), var(--ambar));
+  transform: scaleX(0);                 /* empieza "aplastada" a ancho 0 */
+  transform-origin: left;               /* y crece desde la izquierda */
+  transition: transform .35s var(--curva);
+}
+.tarjetas li:hover::before, .modulo:hover::before { transform: scaleX(1); }
+
+/* --- Demo: brillos de color sobre el fondo oscuro --- */
+.seccion--oscura {
+  background:
+    radial-gradient(800px 420px at 12% 0%, rgba(31, 95, 224, .28), transparent 60%),
+    radial-gradient(640px 420px at 100% 100%, rgba(240, 138, 36, .12), transparent 60%),
+    var(--tinta);
+}
+
+/* --- Cómo trabajamos: números en el color de la marca y una línea que une los pasos --- */
+.pasos__num { background: var(--tinta); color: var(--ambar); }
+.pasos li { position: relative; z-index: 1; transition: transform .2s ease, box-shadow .2s ease; }
+.pasos li:hover { transform: translateY(-4px); box-shadow: var(--sombra); }
+@media (min-width: 1100px) {
+  .pasos { position: relative; }
+  .pasos::before {
+    content: "";
+    position: absolute; left: 6%; right: 6%; top: 48px; z-index: 0;
+    border-top: 2px dashed var(--borde-fuerte);
+  }
+}
+
+/* --- Quiénes somos: anillo ámbar alrededor de las iniciales (o la foto) --- */
+.persona__foto {
+  background: linear-gradient(135deg, var(--tinta), #1F3A75);
+  box-shadow: 0 0 0 4px var(--blanco), 0 0 0 6px var(--ambar);
+}
+
+/* --- Plan destacado: brillo azul debajo --- */
+.plan--destacado { box-shadow: 0 28px 50px -18px rgba(31, 95, 224, .55); }
+
+/* --- Aparecer al hacer scroll ---
+   El JS añade .revelar a varios bloques y .visible cuando entran en pantalla.
+   Sin JS no se añade nada, así que todo se ve normal (nunca escondemos contenido sin JS) */
+/* "body .revelar" en vez de ".revelar": así pesa un poco más (especificidad) y gana a
+   reglas como ".pasos li { transition: ... }", que si no anularían esta transición */
+body .revelar {
+  opacity: 0;
+  /* Aparece "levantándose": empieza inclinado hacia atrás y más abajo */
+  transform: perspective(1200px) rotateX(16deg) translateY(36px);
+  transform-origin: 50% 0;
+  transition: opacity .8s var(--curva), transform .8s var(--curva);
+  transition-delay: var(--retraso, 0ms);
+}
+body .revelar.visible { opacity: 1; transform: none; }
+
+/* =========================================================================
+   7. AUTOMATIZACIONES
+   ========================================================================= */
+.auto {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  gap: 40px;
+  align-items: start;
+}
+
+/* Tarjeta oscura con el ejemplo paso a paso */
+.flujo {
+  position: relative;
+  margin: 0;
+  padding: clamp(22px, 3vw, 36px);
+  border-radius: var(--radio-grande);
+  background:
+    radial-gradient(420px 260px at 100% 0%, rgba(240, 138, 36, .22), transparent 70%),
+    var(--tinta);
+  color: var(--blanco);
+}
+.flujo__titulo {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+  margin-bottom: 26px;
+  font: 600 1.15rem var(--fuente-titulos);
+}
+.flujo__pasos { position: relative; display: flex; flex-direction: column; gap: 22px; }
+
+/* La línea discontinua que une los iconos (repeating-linear-gradient: trozo de color, trozo vacío) */
+.flujo__pasos::before {
+  content: "";
+  position: absolute; left: 23px; top: 24px; bottom: 24px;
+  width: 2px;
+  background: repeating-linear-gradient(to bottom, #3B4A66 0 6px, transparent 6px 12px);
+}
+/* El punto de luz que recorre la línea: animamos "top" de arriba abajo */
+.flujo__pasos::after {
+  content: "";
+  position: absolute; left: 19px; top: 20px;
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  background: var(--ambar);
+  box-shadow: 0 0 14px 4px rgba(240, 138, 36, .65);
+  animation: recorrer 4s linear infinite;
+}
+@keyframes recorrer {
+  0%   { top: 20px; opacity: 0; }
+  5%   { opacity: 1; }
+  85%  { top: calc(100% - 30px); opacity: 1; }
+  100% { top: calc(100% - 30px); opacity: 0; }
+}
+
+.flujo__paso { position: relative; z-index: 1; display: flex; align-items: center; gap: 16px; }
+.flujo__paso strong { display: block; font-weight: 600; }
+.flujo__paso span:not(.flujo__icono) { font-size: .92rem; color: var(--texto-sobre-oscuro); }
+.flujo__icono {
+  flex: none;
+  display: grid; place-items: center;
+  width: 48px; height: 48px;
+  border-radius: 14px;
+  background: var(--oscuro-caja);
+  border: 1px solid var(--oscuro-borde);
+  color: #FFB066;
+  /* Cada icono se "enciende" cuando pasa el punto. Mismo ciclo de 4 s que el punto,
+     pero cada uno empieza más tarde (--n = número de paso) */
+  animation: encender 4s ease-out infinite;
+  animation-delay: calc(var(--n, 0) * 1.13s);
+}
+.flujo__icono svg { width: 22px; height: 22px; }
+.flujo__paso:nth-child(1) .flujo__icono { --n: 0; }
+.flujo__paso:nth-child(2) .flujo__icono { --n: 1; }
+.flujo__paso:nth-child(3) .flujo__icono { --n: 2; }
+.flujo__paso:nth-child(4) .flujo__icono { --n: 3; }
+@keyframes encender {
+  0%   { border-color: var(--ambar); box-shadow: 0 0 0 4px rgba(240, 138, 36, .18), 0 0 22px rgba(240, 138, 36, .45); }
+  25%, 100% { border-color: var(--oscuro-borde); box-shadow: none; }
+}
+.flujo__pie {
+  margin-top: 26px;
+  padding-top: 18px;
+  border-top: 1px solid var(--oscuro-borde);
+  color: #FCD9A8;
+  font-size: .95rem;
+}
+
+/* Columna derecha: calculadora, pasos y botón */
+.auto__lado { display: flex; flex-direction: column; gap: 26px; align-items: flex-start; }
+.calculadora {
+  width: 100%;
+  display: flex; flex-direction: column; gap: 16px;
+  padding: clamp(20px, 3vw, 28px);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-grande);
+  background: var(--fondo);
+}
+.calculadora h3 { font-size: 1.3rem; }
+.calculadora__resultado { font: 700 2.1rem/1.15 var(--fuente-titulos); letter-spacing: -0.02em; }
+.calculadora__resultado output { color: var(--ambar-texto); }
+.calculadora__resultado span { display: inline-block; font: 500 1rem var(--fuente-texto); letter-spacing: 0; color: var(--tinta-suave); }
+.calculadora__resultado span output { color: var(--tinta); font-weight: 700; }
+.calculadora__nota { font-size: .85rem; color: var(--tinta-suave); }
+
+/* Lista numerada con contador de CSS: counter-increment suma 1 en cada <li>
+   y counter(paso) escribe el número. Así no hay que poner los números en el HTML */
+.pasos-auto { counter-reset: paso; display: flex; flex-direction: column; gap: 14px; }
+.pasos-auto li { counter-increment: paso; position: relative; padding-left: 46px; color: var(--tinta-suave); }
+.pasos-auto li::before {
+  content: counter(paso);
+  position: absolute; left: 0; top: -3px;
+  display: grid; place-items: center;
+  width: 32px; height: 32px;
+  border-radius: 10px;
+  background: var(--tinta); color: var(--ambar);
+  font: 700 .95rem var(--fuente-titulos);
+}
+.pasos-auto strong { color: var(--tinta); }
+
+/* "Reducir movimiento": quitamos también lo que se mueve en bucle o en 3D */
+@media (prefers-reduced-motion: reduce) {
+  .flujo__pasos::after { display: none; }
+  .ventana--3d .ventana__marco { transform: none; }
+}
+
+/* =========================================================================
+   8. UN ESTILO PARA CADA PRODUCTO
+   Cada panel de "Productos" define sus colores en variables (--p-...).
+   Las reglas comunes solo usan esas variables: para cambiar el aspecto de un
+   producto basta con tocar su bloque, sin repetir reglas.
+   ========================================================================= */
+.producto {
+  --p-fondo: var(--blanco);
+  --p-texto: var(--tinta);
+  --p-suave: var(--tinta-suave);
+  --p-borde: var(--borde);
+  --p-tarjeta: rgba(255, 255, 255, .75);
+  --p-tarjeta-borde: var(--borde);
+  --p-nota: var(--fondo);
+  --p-acento: var(--azul);
+  --p-icono-fondo: var(--azul-claro);
+  --p-boton: var(--tinta);
+  --p-boton-texto: var(--blanco);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: var(--p-fondo);
+  color: var(--p-texto);
+  border-color: var(--p-borde);
+}
+.producto__texto p { color: var(--p-suave); }
+.producto .nota { background: var(--p-nota); }
+.producto .tarjetas li { background: var(--p-tarjeta); border-color: var(--p-tarjeta-borde); }
+.producto .tarjetas p { color: var(--p-suave); }
+.producto .boton--oscuro,
+.producto .boton--oscuro:hover { background: var(--p-boton); color: var(--p-boton-texto); }
+
+/* Icono grande del producto, en un cuadrado con el color de su tema */
+.producto__icono {
+  display: grid; place-items: center;
+  width: 56px; height: 56px;
+  border-radius: 16px;
+  background: var(--p-icono-fondo);
+  color: var(--p-acento);
+}
+.producto__icono svg { width: 28px; height: 28px; }
+/* Rayita de color bajo el título: el acento de cada producto */
+.producto__texto h3::after {
+  content: "";
+  display: block;
+  width: 44px; height: 4px;
+  margin-top: 12px;
+  border-radius: 4px;
+  background: var(--p-acento);
+}
+
+/* Software de gestión: azul claro, ordenado */
+.producto--gestion {
+  --p-fondo: linear-gradient(135deg, #E6EEFD 0%, #FFFFFF 62%);
+  --p-nota: #DCE7FD;
+  --p-tarjeta-borde: #D3E0FA;
+}
+
+/* Paneles de datos: oscuro con brillo azul, como la demo */
+.producto--paneles {
+  --p-fondo: radial-gradient(700px 380px at 0% 0%, rgba(31, 95, 224, .45), transparent 65%), var(--tinta);
+  --p-texto: var(--blanco);
+  --p-suave: var(--texto-sobre-oscuro);
+  --p-borde: var(--tinta);
+  --p-tarjeta: rgba(22, 33, 58, .85);
+  --p-tarjeta-borde: var(--oscuro-borde);
+  --p-nota: rgba(31, 95, 224, .18);
+  --p-acento: #8DB8FF;
+  --p-icono-fondo: rgba(141, 184, 255, .14);
+  --p-boton: var(--blanco);
+  --p-boton-texto: var(--tinta);
+}
+
+/* Páginas web: cálido, en ámbar suave */
+.producto--web {
+  --p-fondo: linear-gradient(135deg, #FFF1E0 0%, #FFFFFF 62%);
+  --p-borde: #F7DDBF;
+  --p-tarjeta-borde: #F5DCC0;
+  --p-nota: #FDE7CF;
+  --p-acento: var(--ambar-texto);
+  --p-icono-fondo: #FDE2C4;
+}
+
+/* Automatizaciones: oscuro con brillo ámbar y rejilla de puntos (aire "técnico") */
+.producto--automatizaciones {
+  --p-fondo:
+    radial-gradient(640px 380px at 100% 0%, rgba(240, 138, 36, .35), transparent 65%),
+    radial-gradient(circle at 1px 1px, rgba(255, 255, 255, .07) 1px, transparent 0) 0 0 / 20px 20px,
+    #111A2B;
+  --p-texto: var(--blanco);
+  --p-suave: var(--texto-sobre-oscuro);
+  --p-borde: #111A2B;
+  --p-tarjeta: rgba(255, 255, 255, .05);
+  --p-tarjeta-borde: rgba(255, 255, 255, .10);
+  --p-nota: rgba(240, 138, 36, .14);
+  --p-acento: var(--ambar);
+  --p-icono-fondo: rgba(240, 138, 36, .16);
+  --p-boton: var(--ambar);
+  --p-boton-texto: var(--tinta);
+}
+
+/* A medida: gris claro con rejilla, como un plano de trabajo */
+.producto--medida {
+  --p-fondo:
+    linear-gradient(rgba(14, 23, 38, .045) 1px, transparent 1px) 0 0 / 28px 28px,
+    linear-gradient(90deg, rgba(14, 23, 38, .045) 1px, transparent 1px) 0 0 / 28px 28px,
+    #F1F5F9;
+  --p-borde: var(--borde-fuerte);
+  --p-tarjeta: var(--blanco);
+  --p-nota: var(--blanco);
+  --p-acento: var(--tinta);
+  --p-icono-fondo: var(--blanco);
+}
+
+/* =========================================================================
+   9. FUNCIONES RECOMENDADAS EN 3D
+   El contenedor tiene perspectiva; las recomendadas "salen" hacia nosotros
+   (translateZ positivo) y las demás se hunden (negativo).
+   La sombra sólida de 6 px hacia abajo hace de "canto": parece una tecla gruesa.
+   --retraso-mod lo pone el JS (una pizca más por cada módulo): efecto ola.
+   ========================================================================= */
+.modulos { perspective: 1400px; }
+.modulo {
+  transition:
+    transform .55s var(--curva-rebote),
+    box-shadow .45s var(--curva),
+    opacity .4s ease,
+    border-color .3s ease,
+    background-color .3s ease;
+  transition-delay: var(--retraso-mod, 0ms);
+}
+.modulo.recomendado {
+  transform: translateY(-6px) translateZ(36px) rotateX(10deg);
+  background: linear-gradient(160deg, #FFFFFF 30%, #E8EFFD);
+  box-shadow:
+    inset 0 0 0 1px var(--azul),
+    0 6px 0 #1747A8,
+    0 26px 34px -10px rgba(31, 95, 224, .45);
+  z-index: 1;
+}
+.modulo.recomendado:hover { transform: translateY(-10px) translateZ(48px) rotateX(0deg); }
+.modulo.atenuado { transform: translateZ(-40px); }
+
+/* =========================================================================
+   10. GRÁFICAS 3D DE LA DEMO
+   ========================================================================= */
+.grafica { position: relative; }
+
+/* --- Barras en 3D (prismas) ---
+   Cada trozo de barra tiene dos caras extra hechas con pseudoelementos:
+   ::before es la tapa de arriba y ::after el lateral derecho.
+   skewX/skewY(-45deg) las inclinan para que parezcan ir "hacia el fondo" */
+.prisma {
+  --fondo-3d: 12px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: calc(100% - var(--fondo-3d) - 2px);
+  max-width: 54px;
+  height: 0;
+  margin-right: var(--fondo-3d);
+  transition: height .6s var(--curva), filter .2s ease;
+}
+.barra:hover .prisma { filter: brightness(1.18); }
+.prisma__trozo { position: relative; min-height: 2px; background: var(--cara); }
+.prisma__trozo::after {
+  content: "";
+  position: absolute; top: 0; left: 100%;
+  width: var(--fondo-3d); height: 100%;
+  background: var(--lado);
+  transform: skewY(-45deg);
+  transform-origin: top left;
+}
+.prisma__trozo:first-child::before {
+  content: "";
+  position: absolute; bottom: 100%; left: 0;
+  width: 100%; height: var(--fondo-3d);
+  background: var(--tapa);
+  transform: skewX(-45deg);
+  transform-origin: bottom left;
+}
+.prisma__trozo:last-child { border-radius: 0 0 2px 2px; }
+.prisma__trozo--acento { --cara: var(--acento); --tapa: var(--acento-claro); --lado: var(--acento-oscuro); }
+.prisma__trozo--ambar { --cara: #F08A24; --tapa: #F7B56E; --lado: #B6620F; }
+/* La cifra de encima deja hueco para la tapa */
+.grafica--barras .barra__valor,
+.grafica--apiladas .barra__valor { margin-bottom: 14px; }
+.grafica--barras, .grafica--apiladas { padding-top: 40px; }
+
+/* Leyenda (por ejemplo, "Repiten / Nuevos") */
+.grafica__leyenda {
+  position: absolute; top: 0; left: 0;
+  display: flex; gap: 16px;
+  font-size: .8rem; color: var(--texto-sobre-oscuro);
+}
+.grafica__leyenda li { display: flex; align-items: center; gap: 6px; }
+.muestra { width: 10px; height: 10px; border-radius: 3px; background: var(--color); }
+
+/* --- Área en 3D: la gráfica se inclina hacia atrás como si estuviera sobre una mesa --- */
+.grafica--area, .grafica--donut, .grafica--medidor { display: block; border-bottom: 0; padding-top: 0; }
+.area3d {
+  height: 100%;
+  transform: perspective(900px) rotateX(20deg);
+  transform-origin: 50% 100%;
+}
+.area3d svg { width: 100%; height: 100%; overflow: visible; }
+.area3d__guia { stroke: #26344F; stroke-width: 1; }
+.area3d__relleno { opacity: 0; transition: opacity .8s ease .4s; }
+.area3d__cinta { fill: var(--acento-oscuro); opacity: 0; transition: opacity .6s ease .3s; }
+/* pathLength="1" (en el HTML) hace que la línea mida 1: así dasharray/offset de 1 la ocultan entera,
+   y al pasar el offset a 0 la línea "se dibuja" sola */
+.area3d__linea { fill: none; stroke: var(--acento-claro); stroke-width: 3; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 1.1s var(--curva); }
+.area3d__punto { fill: var(--tinta); stroke: var(--acento-claro); stroke-width: 3; transform-box: fill-box; transform-origin: center; transform: scale(0); transition: transform .4s var(--curva-rebote); }
+.area3d__punto:hover { stroke: var(--blanco); }
+.area3d__texto { fill: var(--texto-sobre-oscuro); font: 12px var(--fuente-texto); text-anchor: middle; }
+.area3d.dibujada .area3d__relleno, .area3d.dibujada .area3d__cinta { opacity: 1; }
+.area3d.dibujada .area3d__linea { stroke-dashoffset: 0; }
+.area3d.dibujada .area3d__punto { transform: scale(1); }
+
+/* --- Donut en 3D ---
+   Apilamos varias capas iguales (un conic-gradient con un agujero) separadas con translateZ.
+   Las de abajo son más oscuras: juntas parecen el canto de un disco grueso */
+.donut3d {
+  height: 100%;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  align-items: center;
+  gap: 20px;
+}
+.donut3d__escenario { perspective: 900px; display: grid; place-items: center; height: 230px; }
+.donut3d__disco {
+  position: relative;
+  width: 200px; height: 200px;
+  transform-style: preserve-3d;
+  transform: rotateX(58deg) rotateZ(0deg);
+  animation: donut-entra 1.1s var(--curva) backwards;
+}
+.donut3d__capa {
+  position: absolute; inset: 0;
+  border-radius: 50%;
+  /* mask: deja ver solo el anillo (fuera del 40 % del centro) */
+  -webkit-mask: radial-gradient(circle, transparent 39%, #000 40%);
+  mask: radial-gradient(circle, transparent 39%, #000 40%);
+}
+.donut3d__capa--canto { filter: brightness(.55); }
+@keyframes donut-entra {
+  from { transform: rotateX(58deg) rotateZ(-140deg) scale(.6); opacity: 0; }
+}
+.donut3d__leyenda { display: flex; flex-direction: column; gap: 10px; font-size: .9rem; }
+.donut3d__leyenda li { display: grid; grid-template-columns: 12px 1fr auto; align-items: center; gap: 10px; }
+.donut3d__leyenda span:last-child { color: var(--texto-sobre-oscuro); }
+.donut3d__total { font: 700 1.4rem var(--fuente-titulos); margin-bottom: 4px; }
+.donut3d__total small { display: block; font: 400 .85rem var(--fuente-texto); color: var(--texto-sobre-oscuro); }
+
+/* --- Medidor en 3D (semicírculo) --- */
+.medidor3d {
+  height: 100%;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+}
+.medidor3d svg {
+  width: min(100%, 360px);
+  overflow: visible;
+  transform: perspective(700px) rotateX(24deg);
+}
+.medidor3d__pista { fill: none; stroke: #26344F; stroke-width: 26; stroke-linecap: round; }
+.medidor3d__canto, .medidor3d__valor {
+  fill: none; stroke-width: 26; stroke-linecap: round;
+  stroke-dasharray: 100; stroke-dashoffset: 100;      /* empieza vacío */
+  transition: stroke-dashoffset 1.2s var(--curva);
+}
+.medidor3d__canto { stroke: var(--acento-oscuro); }
+.medidor3d__cifra { fill: var(--blanco); font: 700 44px var(--fuente-titulos); text-anchor: middle; }
+.medidor3d__escala { fill: var(--texto-sobre-oscuro); font: 12px var(--fuente-texto); text-anchor: middle; }
+.medidor3d p { color: var(--texto-sobre-oscuro); font-size: .95rem; text-align: center; }
+.medidor3d p strong { color: var(--blanco); }
+
+/* Plan de automatizaciones: borde ámbar para distinguirlo */
+.plan--auto { border-color: #F5C894; background: linear-gradient(180deg, #FFF8F0, var(--blanco) 40%); }
+.plan--auto .insignia { align-self: flex-start; }
+/* Con 5 planes en fila cada tarjeta es más estrecha: algo menos de relleno y títulos
+   un poco más pequeños, para que "Automatizaciones" quepa sin salirse */
+.planes { gap: 12px; }
+.planes .plan { padding: 24px 22px; }
+.planes .plan h3 { font-size: 1.25rem; }
+
+/* En el móvil el donut y su leyenda van uno encima de otro: la caja crece con ellos */
+.grafica--donut { height: auto; min-height: 260px; }
+.donut3d__leyenda .donut3d__total { display: block; }
+
+/* =========================================================================
+   11. MAQUETA DE LA PORTADA: MÁS CONTENIDO Y DESPIECE EN 3D
+   ========================================================================= */
+.ventana__barra { display: flex; align-items: center; min-height: 34px; padding: 0 2px 10px; }
+.ventana__barra .ventana__puntos { padding: 4px; }
+.ventana--3d { position: relative; }
+.ventana__boton {
+  position: absolute; top: 12px; right: 14px; z-index: 5;
+  display: inline-flex; align-items: center; gap: 6px;
+  min-height: 34px;
+  padding: 5px 12px;
+  border: 1px solid #334155;
+  border-radius: 999px;
+  background: #1B263B;
+  color: #E2E8F0;
+  font: 600 .8rem var(--fuente-texto);
+  cursor: pointer;
+  transition: background-color .2s ease, color .2s ease, border-color .2s ease;
+}
+.ventana__boton svg { width: 16px; height: 16px; }
+.ventana__boton:hover,
+.ventana__boton[aria-pressed="true"] { background: var(--ambar); border-color: var(--ambar); color: var(--tinta); }
+.ventana__pista { display: block; margin-top: 4px; color: var(--ambar-texto); font-weight: 600; }
+
+/* Contenido: menú lateral a la izquierda y la parte principal a la derecha */
+.ventana--3d .ventana__contenido {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 14px;
+  padding: 14px;
+}
+.app__menu { display: flex; flex-direction: column; gap: 4px; padding: 6px; border-radius: 10px; background: var(--fondo); }
+.app__menu li { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 8px; font-size: .78rem; font-weight: 600; color: var(--tinta-suave); }
+.app__menu li.activo { background: var(--tinta); color: var(--blanco); }
+.app__menu svg { flex: none; width: 16px; height: 16px; }
+.app__principal { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.app__fila { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.app__tarjeta { display: flex; flex-direction: column; gap: 3px; padding: 10px 12px; border: 1px solid var(--borde); border-radius: 10px; background: var(--blanco); }
+.app__titulo { font-size: .72rem; font-weight: 600; color: var(--tinta-suave); }
+.app__cifra { font: 700 1.15rem var(--fuente-titulos); }
+.mini-barras { display: flex; align-items: flex-end; gap: 5px; height: 44px; margin-top: 4px; }
+.mini-barras span { flex: 1; height: var(--h); border-radius: 3px 3px 1px 1px; background: var(--azul); }
+.mini-barras span:nth-child(5) { background: var(--ambar); }
+.mini-citas { display: flex; flex-direction: column; gap: 5px; margin-top: 3px; font-size: .72rem; color: var(--tinta-suave); line-height: 1.3; }
+.mini-citas b { margin-right: 4px; color: var(--tinta); }
+.ventana--3d .ordenes li { padding: 8px 12px; }
+.ventana--3d .ventana__kpis strong { font-size: 1.4rem; }
+
+@media (max-width: 560px) {
+  .app__menu span { display: none; }      /* en el móvil, el menú solo con iconos */
+  .app__menu li { padding: 7px; }
+  .ventana--3d .ventana__contenido { gap: 10px; padding: 10px; }
+  .ventana--3d .ventana__contenido .ordenes li:nth-child(3),
+  .capa--citas,
+  .ventana__producto { display: none; }   /* en el móvil quitamos lo que no cabe */
+  .app__fila { grid-template-columns: 1fr; }
+  .ventana__boton { top: 8px; right: 10px; }
+}
+
+/* Para que las capas puedan separarse en 3D, toda la cadena de padres
+   tiene que "conservar el 3D" (preserve-3d). Si uno no lo tiene, aplasta a sus hijos */
+.ventana--3d .ventana__contenido,
+.ventana--3d .app__principal,
+.ventana--3d .app__fila,
+.ventana--3d .ventana__contenido .ordenes { transform-style: preserve-3d; }
+
+/* Todas las capas se mueven con la misma curva. --d es un pequeño retraso
+   distinto para cada una: así se separan en cascada y no todas a la vez */
+.ventana--3d .app__menu,
+.ventana--3d .capa,
+.ventana--3d .ventana__contenido .ordenes li {
+  transition: transform .9s var(--curva), box-shadow .9s var(--curva);
+  transition-delay: var(--d, 0s);
+}
+.ventana--3d .app__menu { --d: 0s; }
+.ventana--3d .capa--cabecera { --d: .04s; }
+.ventana--3d .capa--kpis { --d: .08s; }
+.ventana--3d .capa--grafica { --d: .12s; }
+.ventana--3d .capa--citas { --d: .16s; }
+.ventana--3d .ventana__contenido .ordenes li:nth-child(1) { --d: .2s; }
+.ventana--3d .ventana__contenido .ordenes li:nth-child(2) { --d: .24s; }
+.ventana--3d .ventana__contenido .ordenes li:nth-child(3) { --d: .28s; }
+
+/* Estado DESPLEGADO: la ventana gira de lado (rotateY), como si la miraras desde un costado,
+   y cada capa se adelanta hacia ti (translateZ). Así las capas se separan en profundidad,
+   una delante de otra, en vez de apilarse hacia arriba. --giro-*-d lo pone el JS con el ratón */
+.ventana--3d.desplegada .ventana__marco {
+  transform: rotateX(calc(6deg + var(--giro-x-d, 0deg))) rotateY(calc(-42deg + var(--giro-y-d, 0deg))) rotateZ(0deg) scale(.8);
+}
+/* En el móvil hay menos ancho: menos giro y más pequeño, para que no se salga */
+@media (max-width: 560px) {
+  .ventana--3d.desplegada .ventana__marco { transform: rotateX(4deg) rotateY(-28deg) rotateZ(0deg) scale(.74); }
+  /* --prof multiplica todas las distancias del despiece: en el móvil, algo más de la mitad */
+  .ventana--3d { --prof: .55; }
+}
+/* La ventana de fondo se oscurece un poco: así las capas que flotan delante destacan más */
+.ventana--3d .ventana__contenido { transition: background-color .9s var(--curva); }
+.ventana--3d.desplegada .ventana__contenido { background: #E9EEF5; }
+.ventana--3d.desplegada .app__menu { transform: translateZ(calc(50px * var(--prof, 1))); background: var(--blanco); box-shadow: -18px 18px 30px rgba(14, 23, 38, .25); }
+.ventana--3d.desplegada .capa--cabecera { transform: translateZ(calc(70px * var(--prof, 1))); }
+.ventana--3d.desplegada .capa--kpis { transform: translateZ(calc(130px * var(--prof, 1))); }
+.ventana--3d.desplegada .capa--grafica { transform: translateZ(calc(190px * var(--prof, 1))); box-shadow: -24px 24px 40px rgba(14, 23, 38, .3); }
+.ventana--3d.desplegada .capa--citas { transform: translateZ(calc(160px * var(--prof, 1))); box-shadow: -24px 24px 40px rgba(14, 23, 38, .28); }
+.ventana--3d.desplegada .ventana__contenido .ordenes li { box-shadow: -16px 16px 28px rgba(14, 23, 38, .22); }
+.ventana--3d.desplegada .ventana__contenido .ordenes li:nth-child(1) { transform: translateZ(calc(110px * var(--prof, 1))); }
+.ventana--3d.desplegada .ventana__contenido .ordenes li:nth-child(2) { transform: translateZ(calc(95px * var(--prof, 1))); }
+.ventana--3d.desplegada .ventana__contenido .ordenes li:nth-child(3) { transform: translateZ(calc(80px * var(--prof, 1))); }
+.ventana--3d.desplegada .ventana__aviso { transform: translateZ(calc(250px * var(--prof, 1))); }
+/* Los KPI, además de subir, se separan un poco entre sí */
+.ventana--3d .ventana__kpis { transform-style: preserve-3d; }
+.ventana--3d .ventana__kpis div { transition: transform .9s var(--curva) .1s; }
+.ventana--3d.desplegada .ventana__kpis div { box-shadow: -16px 16px 26px rgba(14, 23, 38, .22); background: var(--blanco); }
+.ventana--3d.desplegada .ventana__kpis .aviso { background: #FFF4E8; transform: translateZ(calc(40px * var(--prof, 1))); }
+
+/* =========================================================================
+   12. DEMO: LOS PANELES SE VOLTEAN EN 3D AL CAMBIAR
+   El JS quita y vuelve a poner .demo--cambia: así la animación se repite cada vez.
+   ========================================================================= */
+.kpis, .demo__fila { perspective: 1200px; }
+.demo--cambia .kpi { animation: kpi-voltea .75s var(--curva) backwards; animation-delay: calc(var(--i, 0) * 70ms); }
+.demo--cambia .caja { animation: caja-voltea .85s var(--curva) .12s backwards; transform-origin: 50% 0; }
+.demo--cambia .caja--lista { animation-delay: .24s; }
+.demo--cambia .demo__pregunta { animation: pregunta-entra .5s var(--curva) backwards; }
+@keyframes kpi-voltea { from { transform: rotateY(-95deg) translateZ(30px); opacity: 0; } }
+@keyframes caja-voltea { from { transform: rotateX(-80deg); opacity: 0; } }
+@keyframes pregunta-entra { from { transform: translateY(12px); opacity: 0; } }
+
+/* =========================================================================
+   13. PLANES EN 3D AL PASAR EL CURSOR
+   La tarjeta se inclina hacia el ratón (--rx/--ry los pone el JS) y sus partes
+   (título, precio, botón) "salen" a distintas alturas con translateZ.
+   perspective() dentro del transform: cada tarjeta tiene su propio punto de vista.
+   ========================================================================= */
+.plan {
+  position: relative;
+  transform-style: preserve-3d;
+  transition: transform .25s ease-out, box-shadow .35s var(--curva);
+}
+.plan:hover {
+  z-index: 2;
+  transform: perspective(900px) translateY(-10px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) scale(1.03);
+  box-shadow: 0 40px 60px -22px rgba(14, 23, 38, .35);
+}
+.plan--destacado:hover { box-shadow: 0 40px 60px -18px rgba(31, 95, 224, .6); }
+.plan > * { transition: transform .35s var(--curva); }
+.plan:hover h3, .plan:hover .insignia { transform: translateZ(30px); }
+.plan:hover .plan__precio { transform: translateZ(45px); }
+.plan:hover .lista-check { transform: translateZ(15px); }
+.plan:hover .boton { transform: translateZ(30px); }
+.plan:hover .boton:hover { transform: translateZ(30px) translateY(-2px); }
+/* Brillo que sigue al ratón (--mx/--my): un degradado circular encima de la tarjeta */
+.plan::after {
+  content: "";
+  position: absolute; inset: 0;
+  border-radius: inherit;
+  pointer-events: none;                 /* que no "tape" los clics del botón */
+  background: radial-gradient(360px circle at var(--mx, 50%) var(--my, 0%), var(--brillo, rgba(31, 95, 224, .10)), transparent 45%);
+  opacity: 0;
+  transition: opacity .3s ease;
+}
+.plan:hover::after { opacity: 1; }
+.plan--destacado { --brillo: rgba(255, 255, 255, .16); }
+.plan--auto { --brillo: rgba(240, 138, 36, .16); }
+
+/* =========================================================================
+   14. INCLINACIÓN 3D GENERAL (el mismo efecto que los planes)
+   El JS pone --rx/--ry (hacia dónde inclinar) y --mx/--my (dónde va el brillo)
+   en el elemento que tiene el ratón encima. Aquí decimos qué elementos lo usan.
+   :is(...) agrupa selectores para no repetir la regla 8 veces.
+   Solo en dispositivos con ratón (hover: hover): en el móvil no hay "encima".
+   ========================================================================= */
+@media (hover: hover) {
+  :is(.web-precio__caja, .kpi, .caja, .producto .tarjetas li, .pasos li, .persona, .flujo, .calculadora) {
+    position: relative;
+    transform-style: preserve-3d;
+    transition: transform .25s ease-out, box-shadow .35s var(--curva);
+  }
+  :is(.web-precio__caja, .kpi, .caja, .producto .tarjetas li, .pasos li, .persona, .flujo, .calculadora):hover {
+    z-index: 2;
+    transform: perspective(1000px) translateY(var(--sube, -6px)) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+    box-shadow: 0 30px 50px -22px rgba(14, 23, 38, .4);
+  }
+  /* Los grandes suben menos: si no, marean */
+  :is(.caja, .flujo, .calculadora) { --sube: -3px; }
+  /* Brillo que sigue al ratón */
+  :is(.web-precio__caja, .kpi, .caja, .producto .tarjetas li, .pasos li, .persona, .flujo, .calculadora)::after {
+    content: "";
+    position: absolute; inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: radial-gradient(320px circle at var(--mx, 50%) var(--my, 0%), var(--brillo, rgba(31, 95, 224, .10)), transparent 45%);
+    opacity: 0;
+    transition: opacity .3s ease;
+  }
+  :is(.web-precio__caja, .kpi, .caja, .producto .tarjetas li, .pasos li, .persona, .flujo, .calculadora):hover::after { opacity: 1; }
+  :is(.kpi, .caja, .flujo, .producto--paneles .tarjetas li, .producto--automatizaciones .tarjetas li) { --brillo: rgba(255, 255, 255, .10); }
+
+  /* Relieve: al inclinar, algunas partes "salen" hacia ti (translateZ) */
+  .kpi__valor, .kpi__cambio, .alerta, .pasos__num, .persona__foto, .flujo__paso,
+  .calculadora__resultado, .web-precio__caja .plan__precio { transition: transform .4s var(--curva); }
+  .kpi:hover .kpi__valor { transform: translateZ(34px); }
+  .kpi:hover .kpi__cambio { transform: translateZ(18px); }
+  .caja:hover .alerta { transform: translateZ(30px); }
+  .pasos li:hover .pasos__num { transform: translateZ(40px) rotateY(360deg); }   /* el número da una vuelta */
+  .persona:hover .persona__foto { transform: translateZ(45px); }
+  .flujo__pasos { transform-style: preserve-3d; }
+  .flujo:hover .flujo__paso { transform: translateZ(calc(14px + var(--z, 0px))); }
+  .flujo:hover .flujo__paso:nth-child(2) { --z: 8px; }
+  .flujo:hover .flujo__paso:nth-child(3) { --z: 16px; }
+  .flujo:hover .flujo__paso:nth-child(4) { --z: 24px; }
+  .calculadora:hover .calculadora__resultado { transform: translateZ(30px); }
+  .web-precio__caja:hover .plan__precio { transform: translateZ(35px); }
+
+  /* Dentro de la demo: filas del ranking y barras que se adelantan al pasar por encima */
+  .caja--lista .ranking { transform-style: preserve-3d; }
+  .ranking li { transition: transform .3s var(--curva); }
+  .ranking li:hover { transform: translateZ(22px) translateX(4px); }
+  .ranking li:hover .ranking__barra { filter: brightness(1.2); }
+  .grafica--barras, .grafica--apiladas { transform-style: preserve-3d; }
+  .barra:hover .prisma { transform: translateY(-8px); }
+  /* El donut gira un poco al pasar por encima, para ver su canto */
+  .donut3d__disco { transition: transform .9s var(--curva); }
+  .donut3d__escenario:hover .donut3d__disco { transform: rotateX(48deg) rotateZ(40deg); }
+  .donut3d__leyenda li { transition: transform .3s var(--curva); }
+  .donut3d__leyenda li:hover { transform: translateX(6px); }
+}
+.prisma { transition: height .6s var(--curva), filter .2s ease, transform .3s var(--curva); }
+
+/* =========================================================================
+   15. BOTONES-PASTILLA COMO TECLAS 3D
+   Una sombra sólida debajo hace de "canto". Al pasar el ratón la tecla sube
+   (más canto) y al pulsar se hunde (menos canto). Al activarse, gira sobre sí misma.
+   ========================================================================= */
+.pildora,
+.segmentado button {
+  transition: transform .2s var(--curva), box-shadow .2s var(--curva), background-color .3s ease, color .3s ease, border-color .3s ease;
+}
+.pildora { box-shadow: 0 3px 0 var(--borde-fuerte); }
+.pildora:hover { transform: translateY(-2px); box-shadow: 0 5px 0 var(--borde-fuerte); }
+.pildora:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--borde-fuerte); }
+.demo__paneles .pildora { box-shadow: 0 3px 0 #050B16; }
+.demo__paneles .pildora:hover { box-shadow: 0 5px 0 #050B16; }
+.demo__paneles .pildora[aria-pressed="true"] { box-shadow: 0 3px 0 #94A3B8; }
+.pestanas--animadas .pildora[aria-selected="true"] { box-shadow: none; }
+/* La animación arranca cada vez que el botón pasa a estar activo (cambia el atributo) */
+.pildora[aria-pressed="true"],
+.pildora[aria-selected="true"],
+.segmentado button[aria-pressed="true"] { animation: tecla-gira .55s var(--curva-rebote); }
+@keyframes tecla-gira { from { transform: perspective(400px) rotateX(-80deg); } }
+
+/* =========================================================================
+   16. DEMO: CAMBIO DE PERIODO CON VOLTEO "TIPO MARCADOR"
+   Las cifras de los KPI caen girando como las fichas de un marcador antiguo,
+   y las cajas giran un poco de lado.
+   ========================================================================= */
+.kpi { perspective: 600px; }
+.demo--periodo .kpi__valor { animation: cifra-cae .6s var(--curva) backwards; animation-delay: calc(var(--i, 0) * 70ms); }
+.demo--periodo .caja { animation: caja-periodo .7s var(--curva) backwards; }
+.demo--periodo .caja--lista { animation-delay: .1s; }
+@keyframes cifra-cae { from { transform: rotateX(90deg); opacity: .2; } }
+@keyframes caja-periodo { from { transform: perspective(1200px) rotateY(-14deg) scale(.97); } }
+
+/* La calculadora: el resultado cae girando cada vez que cambia (el JS pone .cambia) */
+.calculadora__resultado { perspective: 500px; }
+.calculadora__resultado.cambia output { display: inline-block; animation: cifra-cae .45s var(--curva); }
+
+/* =========================================================================
+   17. PREGUNTAS FRECUENTES Y FORMULARIO
+   ========================================================================= */
+/* Al abrir una pregunta, la respuesta se despliega hacia abajo como una solapa */
+.faq details { perspective: 900px; transition: transform .25s var(--curva), box-shadow .25s ease; }
+.faq details:hover { transform: translateY(-2px); box-shadow: 0 12px 24px -12px rgba(14, 23, 38, .25); }
+.faq details[open] { box-shadow: 0 16px 30px -14px rgba(31, 95, 224, .3); border-color: #C7D7FB; }
+.faq details[open] p { transform-origin: 50% 0; animation: solapa .5s var(--curva); }
+@keyframes solapa { from { transform: rotateX(-75deg); opacity: 0; } }
+.faq summary::after { transition: transform .3s var(--curva); }
+.faq details[open] summary::after { transform: rotate(180deg); }
+
+/* Campos del formulario: al escribir, el campo "se levanta" un poco */
+.campo input, .campo select, .campo textarea { transition: transform .2s var(--curva), box-shadow .2s ease, border-color .2s ease; }
+.campo input:focus, .campo select:focus, .campo textarea:focus {
+  transform: translateY(-2px);
+  border-color: var(--azul);
+  box-shadow: 0 0 0 4px var(--azul-claro), 0 10px 20px -10px rgba(31, 95, 224, .5);
+}
+
+/* =========================================================================
+   18. CADA PANEL DE LA DEMO, CON SU PROPIA IDENTIDAD
+   El JS pone data-panel="ventas" (o reservas, stock...) en la sección.
+   Cada panel define su color en variables y TODO lo demás (botón activo, icono,
+   gráficas, tablas, brillo del fondo) usa esas variables. Así parecen
+   herramientas distintas, pero el código es el mismo.
+   ========================================================================= */
+
+/* @property registra --brillo-panel como un color de verdad. Sin esto, el navegador
+   no sabría "mezclar" dos colores en una variable y el fondo cambiaría de golpe */
+@property --brillo-panel {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: rgba(31, 95, 224, .30);
+}
+
+#demo {
+  --acento: #1F5FE0; --acento-claro: #6A97F3; --acento-oscuro: #143F9A; --acento-texto: var(--blanco);
+  --brillo-panel: rgba(31, 95, 224, .30);
+  background:
+    radial-gradient(900px 480px at 12% 0%, var(--brillo-panel), transparent 62%),
+    radial-gradient(700px 460px at 100% 100%, var(--brillo-panel), transparent 62%),
+    var(--tinta);
+  transition: --brillo-panel .9s ease;
+}
+#demo[data-panel="reservas"] { --acento: #7C5CFF; --acento-claro: #A996FF; --acento-oscuro: #4C35B8; --acento-texto: var(--blanco); --brillo-panel: rgba(124, 92, 255, .28); }
+#demo[data-panel="stock"]    { --acento: #F08A24; --acento-claro: #F7B56E; --acento-oscuro: #B6620F; --acento-texto: var(--tinta);  --brillo-panel: rgba(240, 138, 36, .22); }
+#demo[data-panel="clientes"] { --acento: #14B8A6; --acento-claro: #5EEAD4; --acento-oscuro: #0E7C70; --acento-texto: var(--tinta);  --brillo-panel: rgba(20, 184, 166, .22); }
+#demo[data-panel="equipo"]   { --acento: #E0457B; --acento-claro: #F48FB1; --acento-oscuro: #A12D58; --acento-texto: var(--blanco); --brillo-panel: rgba(224, 69, 123, .24); }
+
+#demo stop.acento { stop-color: var(--acento); }
+#demo stop.acento-claro { stop-color: var(--acento-claro); }
+
+/* Botón del panel activo: con el color del panel y su "canto" más oscuro */
+.demo__paneles .pildora[aria-pressed="true"] {
+  background: var(--acento);
+  border-color: var(--acento);
+  color: var(--acento-texto);
+  box-shadow: 0 3px 0 var(--acento-oscuro), 0 10px 22px -8px var(--acento);
+}
+
+/* Cabecera del panel: icono grande en 3D, nombre y contador */
+.demo__cabecera {
+  display: flex; align-items: center; gap: 18px;
+  padding: 18px 22px;
+  border: 1px solid color-mix(in srgb, var(--acento) 40%, transparent);
+  border-radius: 16px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--acento) 24%, transparent), transparent 75%);
+}
+.demo__icono {
+  flex: none;
+  display: grid; place-items: center;
+  width: 54px; height: 54px;
+  border-radius: 15px;
+  background: var(--acento);
+  color: var(--acento-texto);
+  /* sombra sólida = canto; segunda sombra = brillo del color */
+  box-shadow: 0 6px 0 var(--acento-oscuro), 0 16px 26px -8px var(--acento);
+  transform: perspective(300px) rotateX(14deg);
+}
+.demo__icono svg { width: 28px; height: 28px; }
+.demo__titulos { flex: 1; min-width: 0; }
+.demo__nombre { font: 700 1.45rem var(--fuente-titulos); color: var(--blanco); letter-spacing: -0.01em; }
+.demo__cabecera .demo__pregunta { margin-top: 2px; }
+.demo__contador {
+  flex: none;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .06);
+  color: var(--acento-claro);
+  font: 700 .85rem var(--fuente-titulos);
+  letter-spacing: .04em;
+}
+@media (max-width: 560px) {
+  .demo__cabecera { padding: 14px; gap: 12px; }
+  .demo__icono { width: 44px; height: 44px; }
+  .demo__contador { display: none; }
+}
+
+/* Cada KPI con una franja superior del color del panel */
+.demo .kpi { border-top: 3px solid var(--acento); }
+
+/* --- Cambio de panel: el tablero entero sale y entra girando, como un carrusel ---
+   --dir (1 o -1) lo pone el JS según vayas a la derecha o a la izquierda */
+.demo__escena { perspective: 2000px; }
+.demo__tablero { display: flex; flex-direction: column; gap: 16px; transform-origin: 50% 50% -400px; }
+.demo__tablero.sale { animation: tablero-sale .38s cubic-bezier(.5, 0, .9, .4) forwards; }
+.demo__tablero.entra { animation: tablero-entra .8s var(--curva) backwards; }
+@keyframes tablero-sale {
+  to { transform: rotateY(calc(var(--dir, 1) * -55deg)) scale(.92); opacity: 0; }
+}
+@keyframes tablero-entra {
+  from { transform: rotateY(calc(var(--dir, 1) * 55deg)) scale(.92); opacity: 0; }
+}
+/* Dentro del tablero que entra, las cajas suben escalonadas (en vez del volteo anterior) */
+.demo--cambia .caja { animation-name: caja-sube; }
+@keyframes caja-sube { from { transform: translateY(40px) translateZ(-80px); opacity: 0; } }
+.demo--cambia .caja--tabla { animation-delay: .3s; }
+.demo--cambia .caja--extra { animation-delay: .38s; }
+.demo--cambia .demo__icono { animation: icono-gira .9s var(--curva-rebote) .15s backwards; }
+@keyframes icono-gira { from { transform: perspective(300px) rotateX(14deg) rotateY(-180deg) scale(.5); } }
+
+/* --- Fila extra --- */
+@media (min-width: 900px) { .demo__fila--extra { grid-template-columns: 3fr 2fr; } }
+
+/* Tabla */
+.tabla-envoltorio { overflow-x: auto; margin-top: 14px; }
+.tabla { width: 100%; border-collapse: collapse; font-size: .875rem; }
+.tabla th {
+  padding: 0 10px 10px;
+  border-bottom: 1px solid var(--oscuro-borde);
+  color: var(--texto-sobre-oscuro);
+  font-size: .72rem; font-weight: 600;
+  letter-spacing: .05em; text-align: left; text-transform: uppercase;
+  white-space: nowrap;
+}
+.tabla td { padding: 10px; border-bottom: 1px solid rgba(255, 255, 255, .05); white-space: nowrap; }
+.tabla tbody tr:last-child td { border-bottom: 0; }
+.tabla .num { text-align: right; font-variant-numeric: tabular-nums; }   /* tabular-nums: todas las cifras miden lo mismo y se alinean */
+.tabla tbody tr { transition: background-color .2s ease; }
+.tabla tbody tr:hover { background: color-mix(in srgb, var(--acento) 14%, transparent); }
+.tabla td:first-child { font-weight: 600; }
+.demo--cambia .tabla tbody tr,
+.demo--periodo .tabla tbody tr { animation: fila-entra .5s var(--curva) backwards; animation-delay: calc(.35s + var(--i, 0) * 60ms); }
+@keyframes fila-entra { from { transform: translateX(-16px); opacity: 0; } }
+
+.estado-mini { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: .72rem; font-weight: 600; }
+.estado-mini--bien  { background: rgba(34, 197, 94, .15);  color: #86EFAC; }
+.estado-mini--aviso { background: rgba(240, 138, 36, .16); color: #F7B56E; }
+.estado-mini--info  { background: color-mix(in srgb, var(--acento) 22%, transparent); color: var(--acento-claro); }
+
+/* Reparto: barra gruesa en 3D. Mismo truco que los prismas: tapa con skewX y lateral con skewY */
+.reparto { display: flex; flex-direction: column; gap: 22px; padding-top: 26px; }
+.reparto__barra { display: flex; height: 38px; margin-right: 12px; }
+.reparto__trozo {
+  --fondo-3d: 12px;
+  position: relative;
+  flex: 0 0 0%;                                   /* empieza sin ancho; el JS pone su % */
+  background: var(--cara);
+  transition: flex-basis .9s var(--curva), filter .2s ease;
+}
+.reparto__trozo:hover { filter: brightness(1.2); }
+.reparto__trozo::before {                         /* tapa de arriba */
+  content: "";
+  position: absolute; bottom: 100%; left: 0;
+  width: 100%; height: var(--fondo-3d);
+  background: var(--tapa);
+  transform: skewX(-45deg);
+  transform-origin: bottom left;
+}
+.reparto__trozo:last-child::after {               /* lateral derecho: solo en el último trozo */
+  content: "";
+  position: absolute; top: 0; left: 100%;
+  width: var(--fondo-3d); height: 100%;
+  background: var(--lado);
+  transform: skewY(-45deg);
+  transform-origin: top left;
+}
+.reparto__trozo:first-child { border-radius: 4px 0 0 4px; }
+.reparto__trozo--0 { --cara: var(--acento); --tapa: var(--acento-claro); --lado: var(--acento-oscuro); }
+.reparto__trozo--1 { --cara: var(--acento-claro); --tapa: color-mix(in srgb, var(--acento-claro) 60%, white); --lado: var(--acento); }
+.reparto__trozo--2 { --cara: var(--acento-oscuro); --tapa: var(--acento); --lado: color-mix(in srgb, var(--acento-oscuro) 70%, black); }
+.reparto__trozo--3 { --cara: #64748B; --tapa: #94A3B8; --lado: #475569; }
+.reparto__leyenda { display: flex; flex-direction: column; gap: 10px; font-size: .9rem; }
+.reparto__leyenda li { display: grid; grid-template-columns: 12px 1fr auto; align-items: center; gap: 10px; }
+.reparto__muestra { width: 12px; height: 12px; border-radius: 3px; background: var(--cara); }
+
+/* Mapa de calor en 3D: la rejilla se inclina hacia atrás y cada casilla
+   sube (translateZ) y se colorea según su valor --n (de 0 a 1) */
+.mapa__escena { perspective: 900px; padding-top: 10px; }
+.mapa {
+  display: grid;
+  grid-template-columns: auto repeat(var(--columnas), minmax(0, 1fr));
+  gap: 6px;
+  transform: rotateX(24deg);
+  transform-origin: 50% 100%;
+  transform-style: preserve-3d;
+  font-size: .72rem;
+}
+.mapa__columna { text-align: center; color: var(--texto-sobre-oscuro); padding-bottom: 2px; }
+.mapa__fila { display: flex; align-items: center; padding-right: 6px; color: var(--texto-sobre-oscuro); white-space: nowrap; }
+.mapa__celda {
+  display: grid; place-items: center;
+  height: 36px;
+  border-radius: 7px;
+  background: #1B2A47;
+  /* color-mix: mezcla el color del panel con el fondo; cuanto mayor --n, más color */
+  background: color-mix(in srgb, var(--acento) calc(var(--n, 0) * 100%), #1B2A47);
+  color: var(--blanco);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  transform: translateZ(calc(var(--n, 0) * 22px));
+  box-shadow: 0 calc(2px + var(--n, 0) * 7px) 0 #0A1120;     /* canto: más alto cuanto más valor */
+  transition: transform .3s var(--curva), filter .2s ease;
+  animation: celda-sube .6s var(--curva) backwards;
+  animation-delay: calc(.2s + var(--i, 0) * 25ms);
+}
+.mapa__celda:hover { transform: translateZ(calc(var(--n, 0) * 22px + 14px)); filter: brightness(1.15); }
+.mapa__celda--cerrado { background: transparent; border: 1px dashed #3B4A66; box-shadow: none; color: #64748B; }
+@keyframes celda-sube { from { transform: translateZ(0); opacity: 0; } }
+@media (max-width: 560px) {
+  .mapa { font-size: .62rem; gap: 4px; }
+  .mapa__celda { height: 30px; }
+}
