@@ -512,7 +512,7 @@ a:hover { color: var(--azul-oscuro); }
 .ranking__fila { display: flex; justify-content: space-between; gap: 8px; font-size: .875rem; margin-bottom: 6px; }
 .ranking__fila span:last-child { color: var(--texto-sobre-oscuro); }
 .ranking__pista { height: 8px; background: var(--oscuro-borde); border-radius: 99px; }
-.ranking__barra { height: 100%; background: var(--ambar); border-radius: 99px; transition: width .45s ease; }
+.ranking__barra { height: 100%; background: var(--acento, var(--ambar)); border-radius: 99px; transition: width .45s ease; }
 .alerta {
   margin-top: auto;
   background: #2A2113;
@@ -708,21 +708,6 @@ a:hover { color: var(--azul-oscuro); }
   border-radius: 3px;
   background: var(--ambar);
 }
-
-/* --- Palabra resaltada del título ---
-   Un degradado con cortes duros (62 % y 92 %) dibuja una franja, como un rotulador.
-   Animamos su ancho (background-size) de 0 a 100 % al cargar la página */
-.resaltado {
-  background: linear-gradient(transparent 62%, rgba(240, 138, 36, .38) 62%, rgba(240, 138, 36, .38) 92%, transparent 92%) no-repeat;
-  background-size: 100% 100%;
-  padding-inline: .06em;
-  -webkit-box-decoration-break: clone;   /* si la palabra se parte en dos líneas, la franja sale en las dos */
-  box-decoration-break: clone;
-  animation: subrayar .9s var(--curva) .35s backwards;
-}
-/* Solo ponemos el "desde": el "hasta" es el estilo normal (100 %).
-   Así, si se desactivan las animaciones, la franja se ve entera */
-@keyframes subrayar { from { background-size: 0% 100%; } }
 
 /* --- Nueva etiqueta "Nuevo" dentro de una pestaña --- */
 .nuevo {
@@ -1229,7 +1214,7 @@ body .revelar.visible { opacity: 1; transform: none; }
   transform-origin: bottom left;
 }
 .prisma__trozo:last-child { border-radius: 0 0 2px 2px; }
-.prisma__trozo--azul  { --cara: #1F5FE0; --tapa: #6A97F3; --lado: #143F9A; }
+.prisma__trozo--acento { --cara: var(--acento); --tapa: var(--acento-claro); --lado: var(--acento-oscuro); }
 .prisma__trozo--ambar { --cara: #F08A24; --tapa: #F7B56E; --lado: #B6620F; }
 /* La cifra de encima deja hueco para la tapa */
 .grafica--barras .barra__valor,
@@ -1255,11 +1240,11 @@ body .revelar.visible { opacity: 1; transform: none; }
 .area3d svg { width: 100%; height: 100%; overflow: visible; }
 .area3d__guia { stroke: #26344F; stroke-width: 1; }
 .area3d__relleno { opacity: 0; transition: opacity .8s ease .4s; }
-.area3d__cinta { fill: #143F9A; opacity: 0; transition: opacity .6s ease .3s; }
+.area3d__cinta { fill: var(--acento-oscuro); opacity: 0; transition: opacity .6s ease .3s; }
 /* pathLength="1" (en el HTML) hace que la línea mida 1: así dasharray/offset de 1 la ocultan entera,
    y al pasar el offset a 0 la línea "se dibuja" sola */
-.area3d__linea { fill: none; stroke: #6A97F3; stroke-width: 3; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 1.1s var(--curva); }
-.area3d__punto { fill: var(--tinta); stroke: #F7B56E; stroke-width: 3; transform-box: fill-box; transform-origin: center; transform: scale(0); transition: transform .4s var(--curva-rebote); }
+.area3d__linea { fill: none; stroke: var(--acento-claro); stroke-width: 3; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 1.1s var(--curva); }
+.area3d__punto { fill: var(--tinta); stroke: var(--acento-claro); stroke-width: 3; transform-box: fill-box; transform-origin: center; transform: scale(0); transition: transform .4s var(--curva-rebote); }
 .area3d__punto:hover { stroke: var(--blanco); }
 .area3d__texto { fill: var(--texto-sobre-oscuro); font: 12px var(--fuente-texto); text-anchor: middle; }
 .area3d.dibujada .area3d__relleno, .area3d.dibujada .area3d__cinta { opacity: 1; }
@@ -1317,7 +1302,7 @@ body .revelar.visible { opacity: 1; transform: none; }
   stroke-dasharray: 100; stroke-dashoffset: 100;      /* empieza vacío */
   transition: stroke-dashoffset 1.2s var(--curva);
 }
-.medidor3d__canto { stroke: #7A3F07; }
+.medidor3d__canto { stroke: var(--acento-oscuro); }
 .medidor3d__cifra { fill: var(--blanco); font: 700 44px var(--fuente-titulos); text-anchor: middle; }
 .medidor3d__escala { fill: var(--texto-sobre-oscuro); font: 12px var(--fuente-texto); text-anchor: middle; }
 .medidor3d p { color: var(--texto-sobre-oscuro); font-size: .95rem; text-align: center; }
@@ -1620,4 +1605,209 @@ body .revelar.visible { opacity: 1; transform: none; }
   transform: translateY(-2px);
   border-color: var(--azul);
   box-shadow: 0 0 0 4px var(--azul-claro), 0 10px 20px -10px rgba(31, 95, 224, .5);
+}
+
+/* =========================================================================
+   18. CADA PANEL DE LA DEMO, CON SU PROPIA IDENTIDAD
+   El JS pone data-panel="ventas" (o reservas, stock...) en la sección.
+   Cada panel define su color en variables y TODO lo demás (botón activo, icono,
+   gráficas, tablas, brillo del fondo) usa esas variables. Así parecen
+   herramientas distintas, pero el código es el mismo.
+   ========================================================================= */
+
+/* @property registra --brillo-panel como un color de verdad. Sin esto, el navegador
+   no sabría "mezclar" dos colores en una variable y el fondo cambiaría de golpe */
+@property --brillo-panel {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: rgba(31, 95, 224, .30);
+}
+
+#demo {
+  --acento: #1F5FE0; --acento-claro: #6A97F3; --acento-oscuro: #143F9A; --acento-texto: var(--blanco);
+  --brillo-panel: rgba(31, 95, 224, .30);
+  background:
+    radial-gradient(900px 480px at 12% 0%, var(--brillo-panel), transparent 62%),
+    radial-gradient(700px 460px at 100% 100%, var(--brillo-panel), transparent 62%),
+    var(--tinta);
+  transition: --brillo-panel .9s ease;
+}
+#demo[data-panel="reservas"] { --acento: #7C5CFF; --acento-claro: #A996FF; --acento-oscuro: #4C35B8; --acento-texto: var(--blanco); --brillo-panel: rgba(124, 92, 255, .28); }
+#demo[data-panel="stock"]    { --acento: #F08A24; --acento-claro: #F7B56E; --acento-oscuro: #B6620F; --acento-texto: var(--tinta);  --brillo-panel: rgba(240, 138, 36, .22); }
+#demo[data-panel="clientes"] { --acento: #14B8A6; --acento-claro: #5EEAD4; --acento-oscuro: #0E7C70; --acento-texto: var(--tinta);  --brillo-panel: rgba(20, 184, 166, .22); }
+#demo[data-panel="equipo"]   { --acento: #E0457B; --acento-claro: #F48FB1; --acento-oscuro: #A12D58; --acento-texto: var(--blanco); --brillo-panel: rgba(224, 69, 123, .24); }
+
+#demo stop.acento { stop-color: var(--acento); }
+#demo stop.acento-claro { stop-color: var(--acento-claro); }
+
+/* Botón del panel activo: con el color del panel y su "canto" más oscuro */
+.demo__paneles .pildora[aria-pressed="true"] {
+  background: var(--acento);
+  border-color: var(--acento);
+  color: var(--acento-texto);
+  box-shadow: 0 3px 0 var(--acento-oscuro), 0 10px 22px -8px var(--acento);
+}
+
+/* Cabecera del panel: icono grande en 3D, nombre y contador */
+.demo__cabecera {
+  display: flex; align-items: center; gap: 18px;
+  padding: 18px 22px;
+  border: 1px solid color-mix(in srgb, var(--acento) 40%, transparent);
+  border-radius: 16px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--acento) 24%, transparent), transparent 75%);
+}
+.demo__icono {
+  flex: none;
+  display: grid; place-items: center;
+  width: 54px; height: 54px;
+  border-radius: 15px;
+  background: var(--acento);
+  color: var(--acento-texto);
+  /* sombra sólida = canto; segunda sombra = brillo del color */
+  box-shadow: 0 6px 0 var(--acento-oscuro), 0 16px 26px -8px var(--acento);
+  transform: perspective(300px) rotateX(14deg);
+}
+.demo__icono svg { width: 28px; height: 28px; }
+.demo__titulos { flex: 1; min-width: 0; }
+.demo__nombre { font: 700 1.45rem var(--fuente-titulos); color: var(--blanco); letter-spacing: -0.01em; }
+.demo__cabecera .demo__pregunta { margin-top: 2px; }
+.demo__contador {
+  flex: none;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .06);
+  color: var(--acento-claro);
+  font: 700 .85rem var(--fuente-titulos);
+  letter-spacing: .04em;
+}
+@media (max-width: 560px) {
+  .demo__cabecera { padding: 14px; gap: 12px; }
+  .demo__icono { width: 44px; height: 44px; }
+  .demo__contador { display: none; }
+}
+
+/* Cada KPI con una franja superior del color del panel */
+.demo .kpi { border-top: 3px solid var(--acento); }
+
+/* --- Cambio de panel: el tablero entero sale y entra girando, como un carrusel ---
+   --dir (1 o -1) lo pone el JS según vayas a la derecha o a la izquierda */
+.demo__escena { perspective: 2000px; }
+.demo__tablero { display: flex; flex-direction: column; gap: 16px; transform-origin: 50% 50% -400px; }
+.demo__tablero.sale { animation: tablero-sale .38s cubic-bezier(.5, 0, .9, .4) forwards; }
+.demo__tablero.entra { animation: tablero-entra .8s var(--curva) backwards; }
+@keyframes tablero-sale {
+  to { transform: rotateY(calc(var(--dir, 1) * -55deg)) scale(.92); opacity: 0; }
+}
+@keyframes tablero-entra {
+  from { transform: rotateY(calc(var(--dir, 1) * 55deg)) scale(.92); opacity: 0; }
+}
+/* Dentro del tablero que entra, las cajas suben escalonadas (en vez del volteo anterior) */
+.demo--cambia .caja { animation-name: caja-sube; }
+@keyframes caja-sube { from { transform: translateY(40px) translateZ(-80px); opacity: 0; } }
+.demo--cambia .caja--tabla { animation-delay: .3s; }
+.demo--cambia .caja--extra { animation-delay: .38s; }
+.demo--cambia .demo__icono { animation: icono-gira .9s var(--curva-rebote) .15s backwards; }
+@keyframes icono-gira { from { transform: perspective(300px) rotateX(14deg) rotateY(-180deg) scale(.5); } }
+
+/* --- Fila extra --- */
+@media (min-width: 900px) { .demo__fila--extra { grid-template-columns: 3fr 2fr; } }
+
+/* Tabla */
+.tabla-envoltorio { overflow-x: auto; margin-top: 14px; }
+.tabla { width: 100%; border-collapse: collapse; font-size: .875rem; }
+.tabla th {
+  padding: 0 10px 10px;
+  border-bottom: 1px solid var(--oscuro-borde);
+  color: var(--texto-sobre-oscuro);
+  font-size: .72rem; font-weight: 600;
+  letter-spacing: .05em; text-align: left; text-transform: uppercase;
+  white-space: nowrap;
+}
+.tabla td { padding: 10px; border-bottom: 1px solid rgba(255, 255, 255, .05); white-space: nowrap; }
+.tabla tbody tr:last-child td { border-bottom: 0; }
+.tabla .num { text-align: right; font-variant-numeric: tabular-nums; }   /* tabular-nums: todas las cifras miden lo mismo y se alinean */
+.tabla tbody tr { transition: background-color .2s ease; }
+.tabla tbody tr:hover { background: color-mix(in srgb, var(--acento) 14%, transparent); }
+.tabla td:first-child { font-weight: 600; }
+.demo--cambia .tabla tbody tr,
+.demo--periodo .tabla tbody tr { animation: fila-entra .5s var(--curva) backwards; animation-delay: calc(.35s + var(--i, 0) * 60ms); }
+@keyframes fila-entra { from { transform: translateX(-16px); opacity: 0; } }
+
+.estado-mini { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: .72rem; font-weight: 600; }
+.estado-mini--bien  { background: rgba(34, 197, 94, .15);  color: #86EFAC; }
+.estado-mini--aviso { background: rgba(240, 138, 36, .16); color: #F7B56E; }
+.estado-mini--info  { background: color-mix(in srgb, var(--acento) 22%, transparent); color: var(--acento-claro); }
+
+/* Reparto: barra gruesa en 3D. Mismo truco que los prismas: tapa con skewX y lateral con skewY */
+.reparto { display: flex; flex-direction: column; gap: 22px; padding-top: 26px; }
+.reparto__barra { display: flex; height: 38px; margin-right: 12px; }
+.reparto__trozo {
+  --fondo-3d: 12px;
+  position: relative;
+  flex: 0 0 0%;                                   /* empieza sin ancho; el JS pone su % */
+  background: var(--cara);
+  transition: flex-basis .9s var(--curva), filter .2s ease;
+}
+.reparto__trozo:hover { filter: brightness(1.2); }
+.reparto__trozo::before {                         /* tapa de arriba */
+  content: "";
+  position: absolute; bottom: 100%; left: 0;
+  width: 100%; height: var(--fondo-3d);
+  background: var(--tapa);
+  transform: skewX(-45deg);
+  transform-origin: bottom left;
+}
+.reparto__trozo:last-child::after {               /* lateral derecho: solo en el último trozo */
+  content: "";
+  position: absolute; top: 0; left: 100%;
+  width: var(--fondo-3d); height: 100%;
+  background: var(--lado);
+  transform: skewY(-45deg);
+  transform-origin: top left;
+}
+.reparto__trozo:first-child { border-radius: 4px 0 0 4px; }
+.reparto__trozo--0 { --cara: var(--acento); --tapa: var(--acento-claro); --lado: var(--acento-oscuro); }
+.reparto__trozo--1 { --cara: var(--acento-claro); --tapa: color-mix(in srgb, var(--acento-claro) 60%, white); --lado: var(--acento); }
+.reparto__trozo--2 { --cara: var(--acento-oscuro); --tapa: var(--acento); --lado: color-mix(in srgb, var(--acento-oscuro) 70%, black); }
+.reparto__trozo--3 { --cara: #64748B; --tapa: #94A3B8; --lado: #475569; }
+.reparto__leyenda { display: flex; flex-direction: column; gap: 10px; font-size: .9rem; }
+.reparto__leyenda li { display: grid; grid-template-columns: 12px 1fr auto; align-items: center; gap: 10px; }
+.reparto__muestra { width: 12px; height: 12px; border-radius: 3px; background: var(--cara); }
+
+/* Mapa de calor en 3D: la rejilla se inclina hacia atrás y cada casilla
+   sube (translateZ) y se colorea según su valor --n (de 0 a 1) */
+.mapa__escena { perspective: 900px; padding-top: 10px; }
+.mapa {
+  display: grid;
+  grid-template-columns: auto repeat(var(--columnas), minmax(0, 1fr));
+  gap: 6px;
+  transform: rotateX(24deg);
+  transform-origin: 50% 100%;
+  transform-style: preserve-3d;
+  font-size: .72rem;
+}
+.mapa__columna { text-align: center; color: var(--texto-sobre-oscuro); padding-bottom: 2px; }
+.mapa__fila { display: flex; align-items: center; padding-right: 6px; color: var(--texto-sobre-oscuro); white-space: nowrap; }
+.mapa__celda {
+  display: grid; place-items: center;
+  height: 36px;
+  border-radius: 7px;
+  background: #1B2A47;
+  /* color-mix: mezcla el color del panel con el fondo; cuanto mayor --n, más color */
+  background: color-mix(in srgb, var(--acento) calc(var(--n, 0) * 100%), #1B2A47);
+  color: var(--blanco);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  transform: translateZ(calc(var(--n, 0) * 22px));
+  box-shadow: 0 calc(2px + var(--n, 0) * 7px) 0 #0A1120;     /* canto: más alto cuanto más valor */
+  transition: transform .3s var(--curva), filter .2s ease;
+  animation: celda-sube .6s var(--curva) backwards;
+  animation-delay: calc(.2s + var(--i, 0) * 25ms);
+}
+.mapa__celda:hover { transform: translateZ(calc(var(--n, 0) * 22px + 14px)); filter: brightness(1.15); }
+.mapa__celda--cerrado { background: transparent; border: 1px dashed #3B4A66; box-shadow: none; color: #64748B; }
+@keyframes celda-sube { from { transform: translateZ(0); opacity: 0; } }
+@media (max-width: 560px) {
+  .mapa { font-size: .62rem; gap: 4px; }
+  .mapa__celda { height: 30px; }
 }

@@ -65,8 +65,7 @@
         <div class="portada__texto">
           <span class="etiqueta">Gestión, paneles de datos, automatizaciones y webs para negocios</span>
           <!-- Solo un h1 por página: es el título principal para Google -->
-          <!-- El <span class="resaltado"> solo cambia el aspecto (subrayado ámbar); para Google sigue siendo un único título -->
-          <h1>Tu negocio, ordenado y <span class="resaltado">a la vista</span> en una sola pantalla.</h1>
+          <h1>Tu negocio, ordenado y a la vista en una sola pantalla.</h1>
           <p class="portada__intro">Clientes, citas, trabajos, stock, proveedores y cobros en un programa moderno, adaptado a tu tipo de negocio. Paneles de datos que te dicen cómo vas de un vistazo. Automatizaciones para las tareas repetitivas. Y una web a tu gusto para que te encuentren.</p>
           <div class="botones">
             <a href="#contacto" class="boton boton--principal">Quiero probarlo</a>
@@ -339,9 +338,20 @@
           </div>
         </div>
 
-        <!-- aria-live="polite": los lectores de pantalla anuncian los cambios sin interrumpir -->
-        <div class="demo" aria-live="polite">
-          <p class="demo__pregunta" id="demo-pregunta"></p>
+        <!-- La demo es una "escena" con perspectiva. Dentro, el tablero de cada panel entra y
+             sale girando en 3D, como si cada panel fuera una pantalla distinta -->
+        <div class="demo">
+          <div class="demo__escena">
+          <div class="demo__tablero" id="demo-tablero">
+          <!-- aria-live="polite": al cambiar de panel, el lector de pantalla anuncia el nombre y la pregunta -->
+          <header class="demo__cabecera" aria-live="polite">
+            <span class="demo__icono" id="demo-icono" aria-hidden="true"></span>
+            <div class="demo__titulos">
+              <h3 class="demo__nombre" id="demo-nombre"></h3>
+              <p class="demo__pregunta" id="demo-pregunta"></p>
+            </div>
+            <span class="demo__contador" id="demo-contador"></span>
+          </header>
           <div class="kpis" id="demo-kpis"></div>
           <div class="demo__fila">
             <div class="caja caja--grafica">
@@ -355,6 +365,20 @@
               <p class="alerta" id="demo-aviso"></p>
             </div>
           </div>
+          <!-- Fila extra: una tabla con detalle y otra gráfica distinta en cada panel -->
+          <div class="demo__fila demo__fila--extra">
+            <div class="caja caja--tabla">
+              <h3 id="demo-tabla-titulo"></h3>
+              <!-- El envoltorio permite desplazar la tabla de lado en pantallas estrechas -->
+              <div class="tabla-envoltorio"><table class="tabla" id="demo-tabla"></table></div>
+            </div>
+            <div class="caja caja--extra">
+              <div class="caja__titulo"><h3 id="demo-extra-titulo"></h3><span id="demo-extra-pista"></span></div>
+              <div class="extra" id="demo-extra" role="img"></div>
+            </div>
+          </div>
+          </div><!-- /.demo__tablero -->
+          </div><!-- /.demo__escena -->
         </div>
 
         <!-- Si alguien tiene el JS desactivado, al menos sabe qué está pasando -->

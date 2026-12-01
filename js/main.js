@@ -179,6 +179,26 @@ function iniciarFiltroSectores() {
 const PANELES = {
   ventas: {
     nombre: 'Ventas',
+    icono: '<path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/>',
+    tabla: {
+      titulo: 'Últimas ventas',
+      columnas: ['Cliente', 'Concepto', 'Importe', 'Estado'],
+      numericas: [2],          // columnas alineadas a la derecha (los números se leen mejor así)
+      estado: 3,               // columna que se pinta como etiqueta de color
+      filas: [
+        ['María G.', 'Servicio A', '96 €', 'Cobrado'],
+        ['Javier P.', 'Producto C', '42 €', 'Cobrado'],
+        ['Lucía M.', 'Servicio B', '180 €', 'Pendiente'],
+        ['Andrés R.', 'Servicio A', '96 €', 'Cobrado'],
+        ['Carmen L.', 'Producto D', '28 €', 'Cobrado']
+      ]
+    },
+    extra: {
+      tipo: 'reparto',
+      titulo: 'Cómo te pagan',
+      semana: [['Tarjeta', 52], ['Bizum', 21], ['Efectivo', 18], ['Transferencia', 9]],
+      mes: [['Tarjeta', 49], ['Bizum', 23], ['Efectivo', 19], ['Transferencia', 9]]
+    },
     tipo: 'barras',
     pregunta: '¿Cuánto estoy facturando y qué es lo que más vendo?',
     euros: true,
@@ -198,6 +218,27 @@ const PANELES = {
   },
   reservas: {
     nombre: 'Reservas',
+    icono: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+    tabla: {
+      titulo: 'Citas de hoy',
+      columnas: ['Hora', 'Cliente', 'Servicio', 'Estado'],
+      estado: 3,
+      filas: [
+        ['09:00', 'Lucía M.', 'Servicio A', 'Confirmada'],
+        ['10:30', 'Javier P.', 'Servicio B', 'Confirmada'],
+        ['12:00', 'Carmen L.', 'Servicio A', 'Sin confirmar'],
+        ['16:30', 'Andrés R.', 'Servicio C', 'Confirmada'],
+        ['18:00', 'María G.', 'Servicio B', 'Nueva']
+      ]
+    },
+    extra: {
+      tipo: 'mapa',
+      titulo: 'Ocupación por día y franja',
+      unidad: ' %',
+      // [fila, [valor de cada columna]]. null = cerrado
+      semana: [['Mañana', [88, 90, 92, 93, 95, 98]], ['Mediodía', [42, 48, 50, 55, 63, 96]], ['Tarde', [80, 82, 84, 86, 88, null]]],
+      mes: [['Mañana', [86, 88, 89, 89]], ['Mediodía', [46, 49, 50, 51]], ['Tarde', [79, 80, 82, 83]]]
+    },
     tipo: 'area',
     pregunta: '¿Qué días y horas se llenan, y cuáles se quedan vacías?',
     euros: false,
@@ -217,6 +258,24 @@ const PANELES = {
   },
   stock: {
     nombre: 'Stock',
+    icono: '<path d="M21 8 12 3 3 8l9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/>',
+    tabla: {
+      titulo: 'Productos bajo mínimo',
+      columnas: ['Producto', 'Quedan', 'Mínimo', 'Proveedor'],
+      numericas: [1, 2],
+      filas: [
+        ['Producto A', '3', '10', 'Proveedor 1'],
+        ['Producto E', '1', '5', 'Proveedor 2'],
+        ['Producto F', '2', '6', 'Proveedor 1'],
+        ['Producto G', '0', '4', 'Proveedor 3']
+      ]
+    },
+    extra: {
+      tipo: 'reparto',
+      titulo: 'Antigüedad del stock',
+      semana: [['Menos de 30 días', 46], ['De 30 a 90 días', 31], ['Más de 90 días', 23]],
+      mes: [['Menos de 30 días', 46], ['De 30 a 90 días', 31], ['Más de 90 días', 23]]
+    },
     tipo: 'donut',
     graficaFija: 'Valor del stock por categoría',   // el donut no cambia con el periodo: el stock es "hoy"
     donut: [['Categoría A', 4740], ['Categoría B', 3370], ['Categoría C', 2620], ['Categoría D', 1750]],
@@ -238,6 +297,25 @@ const PANELES = {
   },
   clientes: {
     nombre: 'Clientes',
+    icono: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/>',
+    tabla: {
+      titulo: 'Llevan tiempo sin venir',
+      columnas: ['Cliente', 'Última visita', 'Visitas', 'Gastado'],
+      numericas: [2, 3],
+      filas: [
+        ['Marcos D.', 'Hace 11 meses', '5', '450 €'],
+        ['Raúl T.', 'Hace 9 meses', '9', '810 €'],
+        ['Elena V.', 'Hace 8 meses', '4', '320 €'],
+        ['Pedro S.', 'Hace 7 meses', '6', '540 €'],
+        ['Sofía N.', 'Hace 7 meses', '3', '210 €']
+      ]
+    },
+    extra: {
+      tipo: 'reparto',
+      titulo: 'Cada cuánto vienen',
+      semana: [['Una vez', 29], ['De 2 a 3 veces', 38], ['4 o más', 33]],
+      mes: [['Una vez', 29], ['De 2 a 3 veces', 38], ['4 o más', 33]]
+    },
     tipo: 'apiladas',
     pregunta: '¿Mis clientes repiten? ¿Quién lleva tiempo sin venir?',
     euros: false,
@@ -260,6 +338,22 @@ const PANELES = {
   },
   equipo: {
     nombre: 'Equipo',
+    icono: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+    tabla: {
+      titulo: 'Resumen por persona',
+      columnas: ['Persona', 'Trabajadas', 'Facturadas', 'Aprovechamiento'],
+      numericas: [1, 2, 3],
+      // Esta tabla sí cambia con el periodo
+      filasSemana: [['Ana', '42 h', '36 h', '86 %'], ['Luis', '40 h', '31 h', '78 %'], ['Marta', '36 h', '27 h', '75 %']],
+      filasMes: [['Ana', '168 h', '141 h', '84 %'], ['Luis', '166 h', '124 h', '75 %'], ['Marta', '152 h', '106 h', '70 %']]
+    },
+    extra: {
+      tipo: 'mapa',
+      titulo: 'Horas facturadas por persona',
+      unidad: ' h',
+      semana: [['Ana', [7, 7, 5, 7, 8, 2]], ['Luis', [6, 6, 5, 6, 7, 1]], ['Marta', [5, 5, 4, 6, 5, 2]]],
+      mes: [['Ana', [34, 36, 35, 36]], ['Luis', [30, 32, 30, 32]], ['Marta', [26, 27, 26, 27]]]
+    },
     tipo: 'medidor',
     graficaFija: 'Aprovechamiento del equipo',
     // [horas facturadas, horas trabajadas]
@@ -283,6 +377,13 @@ const PANELES = {
   }
 };
 
+// Color de la etiqueta de estado en las tablas
+const ESTADOS = {
+  'Cobrado': 'bien', 'Confirmada': 'bien',
+  'Pendiente': 'aviso', 'Sin confirmar': 'aviso',
+  'Nueva': 'info'
+};
+
 const DIAS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
 const SEMANAS = ['Sem 1', 'Sem 2', 'Sem 3', 'Sem 4'];
 
@@ -296,6 +397,16 @@ function iniciarDemo() {
 
   // Referencias a los huecos del HTML que vamos a rellenar
   const el = {
+    seccion: document.getElementById('demo'),
+    tablero: document.getElementById('demo-tablero'),
+    icono: document.getElementById('demo-icono'),
+    nombre: document.getElementById('demo-nombre'),
+    contador: document.getElementById('demo-contador'),
+    tablaTitulo: document.getElementById('demo-tabla-titulo'),
+    tabla: document.getElementById('demo-tabla'),
+    extraTitulo: document.getElementById('demo-extra-titulo'),
+    extraPista: document.getElementById('demo-extra-pista'),
+    extra: document.getElementById('demo-extra'),
     pregunta: document.getElementById('demo-pregunta'),
     kpis: document.getElementById('demo-kpis'),
     graficaTitulo: document.getElementById('demo-grafica-titulo'),
@@ -311,11 +422,7 @@ function iniciarDemo() {
     const boton = crear('button', 'pildora', panel.nombre);
     boton.type = 'button';
     boton.dataset.panel = clave;
-    boton.addEventListener('click', () => {
-      if (estado.panel === clave) return;
-      estado.panel = clave;
-      dibujar('panel');   // con la animación 3D de cambio de panel
-    });
+    boton.addEventListener('click', () => cambiarPanel(clave));
     contenedorPaneles.appendChild(boton);
   });
 
@@ -328,6 +435,39 @@ function iniciarDemo() {
   });
 
   const demo = document.querySelector('.demo');
+  const claves = Object.keys(PANELES);   // ['ventas', 'reservas', ...]: para saber el orden
+  let turno = 0;                         // mismo truco que en las pestañas de productos
+
+  // Cambio de panel: el tablero entero sale girando hacia un lado y,
+  // cuando termina, entra el nuevo desde el otro lado.
+  function cambiarPanel(clave) {
+    if (estado.panel === clave) return;
+    // 1 si el nuevo panel está a la derecha del actual, -1 si está a la izquierda
+    const dir = claves.indexOf(clave) > claves.indexOf(estado.panel) ? 1 : -1;
+    estado.panel = clave;
+    marcarBotones();
+    // Ojo: el color del panel (data-panel) NO lo cambiamos aquí sino en dibujar(),
+    // cuando el tablero viejo ya se ha ido. Si no, el tablero que sale se pintaría
+    // con el color del panel nuevo.
+
+    if (reducirMovimiento()) { dibujar(); return; }
+
+    const miTurno = ++turno;
+    el.tablero.style.setProperty('--dir', dir);
+    el.tablero.classList.remove('entra');
+    el.tablero.classList.add('sale');
+    alTerminarAnimacion(el.tablero, () => {
+      if (miTurno !== turno) return;     // se pulsó otro panel mientras tanto
+      el.tablero.classList.remove('sale');
+      dibujar('panel');
+      el.tablero.classList.add('entra');
+    });
+  }
+
+  function marcarBotones() {
+    contenedorPaneles.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.panel === estado.panel)));
+    document.querySelectorAll('[data-periodo]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.periodo === estado.periodo)));
+  }
 
   // cambio: 'panel', 'periodo' o nada (primer dibujo, sin animación)
   function dibujar(cambio) {
@@ -344,8 +484,16 @@ function iniciarDemo() {
     const semana = estado.periodo === 'semana';
 
     // Botones: marcamos el activo
-    contenedorPaneles.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.panel === estado.panel)));
-    document.querySelectorAll('[data-periodo]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.periodo === estado.periodo)));
+    marcarBotones();
+    // data-panel en la sección: el CSS cambia el color de todo el panel según este valor
+    el.seccion.dataset.panel = estado.panel;
+
+    // Cabecera del panel: icono, nombre y "2 / 5"
+    // Aquí sí usamos innerHTML: el icono es un trozo de SVG escrito por nosotros en los datos,
+    // nunca algo que escriba un usuario (eso sería peligroso)
+    el.icono.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p.icono}</svg>`;
+    el.nombre.textContent = `Panel de ${p.nombre.toLowerCase()}`;
+    el.contador.textContent = `${claves.indexOf(estado.panel) + 1} / ${claves.length}`;
 
     // textContent (y no innerHTML) para meter texto: es más seguro porque
     // nunca interpreta el texto como HTML
@@ -389,6 +537,12 @@ function iniciarDemo() {
       li.append(cabecera, pista);
       return li;
     }));
+
+    dibujarTabla(el, p, semana);
+    el.extraTitulo.textContent = p.extra.titulo;
+    el.extraPista.textContent = PISTAS[p.extra.tipo];
+    el.extra.className = `extra extra--${p.extra.tipo}`;
+    EXTRAS[p.extra.tipo](el.extra, p.extra, semana);
   }
 
   dibujar();  // primer dibujo al cargar la página
@@ -408,7 +562,9 @@ const PISTAS = {
   apiladas: 'Pasa el ratón por las barras',
   area: 'Pasa el ratón por los puntos',
   donut: 'Cuánto vale cada categoría',
-  medidor: 'Horas facturadas de las trabajadas'
+  medidor: 'Horas facturadas de las trabajadas',
+  reparto: 'Porcentaje del total',
+  mapa: 'Más color, más alto'
 };
 
 const GRAFICAS = {
@@ -436,17 +592,17 @@ function graficaBarras(contenedor, p, semana) {
       const nuevos = valor - repiten[i];
       barra.title = `${etiquetas[i]}: ${repiten[i]} repiten y ${nuevos} nuevos`;
       // El primer trozo es el de arriba (el flex va de arriba abajo)
-      prisma.append(trozo('ambar', nuevos / valor), trozo('azul', repiten[i] / valor));
+      prisma.append(trozo('ambar', nuevos / valor), trozo('acento', repiten[i] / valor));
     } else {
       barra.title = `${etiquetas[i]}: ${formatear(valor, p.euros)}`;
-      prisma.append(trozo('azul', 1));
+      prisma.append(trozo('acento', 1));
     }
     prismas.push(prisma);
     barra.append(crear('span', 'barra__valor', abreviar(valor, p.euros)), prisma, crear('span', 'barra__etiqueta', etiquetas[i]));
     return barra;
   }));
 
-  if (repiten) contenedor.append(leyenda([['Repiten', '#1F5FE0'], ['Nuevos', '#F08A24']]));
+  if (repiten) contenedor.append(leyenda([['Repiten', 'var(--acento)'], ['Nuevos', '#F08A24']]));
   contenedor.setAttribute('aria-label', etiquetas.map((e, i) => `${e}: ${formatear(valores[i], p.euros)}`).join(', '));
   requestAnimationFrame(() => prismas.forEach((prisma) => { prisma.style.height = prisma.dataset.altura; }));
 
@@ -479,8 +635,9 @@ function graficaArea(contenedor, p, semana) {
   const lienzo = svg('svg', { viewBox: `0 0 ${ancho} ${alto + grosor}`, 'aria-hidden': 'true' });
   const defs = svg('defs');
   const degradado = svg('linearGradient', { id: 'area-degradado', x1: 0, y1: 0, x2: 0, y2: 1 });
-  degradado.append(svg('stop', { offset: '0%', 'stop-color': '#1F5FE0', 'stop-opacity': .55 }),
-                   svg('stop', { offset: '100%', 'stop-color': '#1F5FE0', 'stop-opacity': 0 }));
+  // El color de los "stop" lo pone el CSS (clase acento), para que siga al color del panel
+  degradado.append(svg('stop', { offset: '0%', class: 'acento', 'stop-opacity': .55 }),
+                   svg('stop', { offset: '100%', class: 'acento', 'stop-opacity': 0 }));
   defs.append(degradado);
   lienzo.append(defs);
 
@@ -516,7 +673,8 @@ function graficaArea(contenedor, p, semana) {
 
 // Donut en 3D: capas iguales apiladas con translateZ; las de abajo, más oscuras, forman el canto
 function graficaDonut(contenedor, p) {
-  const colores = ['#1F5FE0', '#F08A24', '#7FA8F5', '#F7C38C'];
+  // Variables CSS dentro del degradado: los colores salen del color del panel
+  const colores = ['var(--acento)', 'var(--acento-claro)', 'var(--acento-oscuro)', '#64748B'];
   const total = p.donut.reduce((suma, [, valor]) => suma + valor, 0);
 
   // conic-gradient: cada categoría ocupa su porción de los 360 grados
@@ -567,7 +725,7 @@ function graficaMedidor(contenedor, p, semana) {
   const lienzo = svg('svg', { viewBox: '0 0 320 200', 'aria-hidden': 'true' });
   const defs = svg('defs');
   const degradado = svg('linearGradient', { id: 'medidor-degradado', x1: 0, y1: 0, x2: 1, y2: 0 });
-  degradado.append(svg('stop', { offset: '0%', 'stop-color': '#F08A24' }), svg('stop', { offset: '100%', 'stop-color': '#F7B56E' }));
+  degradado.append(svg('stop', { offset: '0%', class: 'acento' }), svg('stop', { offset: '100%', class: 'acento-claro' }));
   defs.append(degradado);
 
   const canto = svg('path', { d: arco, class: 'medidor3d__canto', pathLength: 100, transform: 'translate(0 9)' });
@@ -592,6 +750,97 @@ function graficaMedidor(contenedor, p, semana) {
   requestAnimationFrame(() => requestAnimationFrame(() => {
     canto.style.strokeDashoffset = valor.style.strokeDashoffset = String(100 - porcentaje);
   }));
+}
+
+// Tabla de detalle. Usamos <table> de verdad (no divs): así el lector de pantalla
+// entiende filas y columnas, y "th scope=col" dice que es la cabecera de cada columna.
+function dibujarTabla(el, p, semana) {
+  const t = p.tabla;
+  const filas = t.filas || (semana ? t.filasSemana : t.filasMes);
+  const numericas = t.numericas || [];
+  el.tablaTitulo.textContent = t.titulo;
+
+  const cabecera = document.createElement('thead');
+  const filaCabecera = document.createElement('tr');
+  t.columnas.forEach((columna, i) => {
+    const th = crear('th', numericas.includes(i) ? 'num' : '', columna);
+    th.scope = 'col';
+    filaCabecera.append(th);
+  });
+  cabecera.append(filaCabecera);
+
+  const cuerpo = document.createElement('tbody');
+  filas.forEach((fila, f) => {
+    const tr = document.createElement('tr');
+    tr.style.setProperty('--i', f);          // para que las filas entren una detrás de otra
+    fila.forEach((valor, i) => {
+      const td = crear('td', numericas.includes(i) ? 'num' : '');
+      if (i === t.estado) td.append(crear('span', `estado-mini estado-mini--${ESTADOS[valor] || 'info'}`, valor));
+      else td.textContent = valor;
+      tr.append(td);
+    });
+    cuerpo.append(tr);
+  });
+  el.tabla.replaceChildren(cabecera, cuerpo);
+}
+
+/* Gráficas de la fila extra */
+const EXTRAS = { reparto: extraReparto, mapa: extraMapa };
+
+// Reparto: una barra gruesa en 3D partida en trozos que suman 100 %
+function extraReparto(contenedor, x, semana) {
+  const datos = semana ? x.semana : x.mes;
+  const barra = crear('div', 'reparto__barra');
+  const trozos = datos.map(([nombre, valor], i) => {
+    const trozo = crear('div', `reparto__trozo reparto__trozo--${i}`);
+    trozo.title = `${nombre}: ${valor} %`;
+    trozo.dataset.valor = valor;
+    barra.append(trozo);
+    return trozo;
+  });
+  const lista = crear('ul', 'reparto__leyenda');
+  datos.forEach(([nombre, valor], i) => {
+    const fila = document.createElement('li');
+    fila.append(crear('span', `reparto__muestra reparto__trozo--${i}`), crear('span', '', nombre), crear('strong', '', `${valor} %`));
+    lista.append(fila);
+  });
+  const escena = crear('div', 'reparto');
+  escena.append(barra, lista);
+  contenedor.replaceChildren(escena);
+  contenedor.setAttribute('aria-label', datos.map(([n, v]) => `${n}: ${v} %`).join(', '));
+  // flex-basis de 0 al porcentaje: los trozos "crecen" a su tamaño
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    trozos.forEach((trozo) => { trozo.style.flexBasis = `${trozo.dataset.valor}%`; });
+  }));
+}
+
+// Mapa de calor en 3D: una rejilla inclinada donde cada casilla sube y se colorea según su valor
+function extraMapa(contenedor, x, semana) {
+  const columnas = semana ? DIAS : SEMANAS;
+  const filas = semana ? x.semana : x.mes;
+  // flatMap junta los valores de todas las filas en una sola lista; quitamos los null (cerrado)
+  const maximo = Math.max(...filas.flatMap(([, valores]) => valores.filter((v) => v !== null)));
+
+  const rejilla = crear('div', 'mapa');
+  rejilla.style.setProperty('--columnas', columnas.length);
+  rejilla.append(crear('span', ''), ...columnas.map((c) => crear('span', 'mapa__columna', c)));
+  let n = 0;
+  filas.forEach(([nombre, valores]) => {
+    rejilla.append(crear('span', 'mapa__fila', nombre));
+    valores.forEach((valor, i) => {
+      const cerrado = valor === null;
+      const celda = crear('span', 'mapa__celda' + (cerrado ? ' mapa__celda--cerrado' : ''), cerrado ? '—' : `${valor}${x.unidad}`);
+      if (!cerrado) celda.style.setProperty('--n', (valor / maximo).toFixed(2));   // de 0 a 1
+      celda.style.setProperty('--i', n++);
+      celda.title = `${nombre}, ${columnas[i]}: ${cerrado ? 'cerrado' : valor + x.unidad}`;
+      rejilla.append(celda);
+    });
+  });
+  const escena = crear('div', 'mapa__escena');
+  escena.append(rejilla);
+  contenedor.replaceChildren(escena);
+  contenedor.setAttribute('aria-label', filas.map(([nombre, valores]) =>
+    `${nombre}: ${valores.map((v, i) => `${columnas[i]} ${v === null ? 'cerrado' : v + x.unidad}`).join(', ')}`).join('. '));
 }
 
 // Leyenda pequeña: [['Repiten', color], ...]
