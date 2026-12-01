@@ -538,7 +538,8 @@ a:hover { color: var(--azul-oscuro); }
 /* --- Precios --- */
 .precios__cabecera { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 24px; margin-bottom: 36px; }
 .precios__cabecera .seccion__cabecera { margin-bottom: 0; }
-.planes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 16px; }
+/* minmax 210 px: así caben los 5 planes en una fila en ordenador */
+.planes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 16px; }
 .plan {
   display: flex;
   flex-direction: column;
@@ -1041,3 +1042,292 @@ body .revelar.visible { opacity: 1; transform: none; }
   .flujo__pasos::after { display: none; }
   .ventana--3d .ventana__marco { transform: none; }
 }
+
+/* =========================================================================
+   8. UN ESTILO PARA CADA PRODUCTO
+   Cada panel de "Productos" define sus colores en variables (--p-...).
+   Las reglas comunes solo usan esas variables: para cambiar el aspecto de un
+   producto basta con tocar su bloque, sin repetir reglas.
+   ========================================================================= */
+.producto {
+  --p-fondo: var(--blanco);
+  --p-texto: var(--tinta);
+  --p-suave: var(--tinta-suave);
+  --p-borde: var(--borde);
+  --p-tarjeta: rgba(255, 255, 255, .75);
+  --p-tarjeta-borde: var(--borde);
+  --p-nota: var(--fondo);
+  --p-acento: var(--azul);
+  --p-icono-fondo: var(--azul-claro);
+  --p-boton: var(--tinta);
+  --p-boton-texto: var(--blanco);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: var(--p-fondo);
+  color: var(--p-texto);
+  border-color: var(--p-borde);
+}
+.producto__texto p { color: var(--p-suave); }
+.producto .nota { background: var(--p-nota); }
+.producto .tarjetas li { background: var(--p-tarjeta); border-color: var(--p-tarjeta-borde); }
+.producto .tarjetas p { color: var(--p-suave); }
+.producto .boton--oscuro,
+.producto .boton--oscuro:hover { background: var(--p-boton); color: var(--p-boton-texto); }
+
+/* Icono grande del producto, en un cuadrado con el color de su tema */
+.producto__icono {
+  display: grid; place-items: center;
+  width: 56px; height: 56px;
+  border-radius: 16px;
+  background: var(--p-icono-fondo);
+  color: var(--p-acento);
+}
+.producto__icono svg { width: 28px; height: 28px; }
+/* Rayita de color bajo el título: el acento de cada producto */
+.producto__texto h3::after {
+  content: "";
+  display: block;
+  width: 44px; height: 4px;
+  margin-top: 12px;
+  border-radius: 4px;
+  background: var(--p-acento);
+}
+
+/* Software de gestión: azul claro, ordenado */
+.producto--gestion {
+  --p-fondo: linear-gradient(135deg, #E6EEFD 0%, #FFFFFF 62%);
+  --p-nota: #DCE7FD;
+  --p-tarjeta-borde: #D3E0FA;
+}
+
+/* Paneles de datos: oscuro con brillo azul, como la demo */
+.producto--paneles {
+  --p-fondo: radial-gradient(700px 380px at 0% 0%, rgba(31, 95, 224, .45), transparent 65%), var(--tinta);
+  --p-texto: var(--blanco);
+  --p-suave: var(--texto-sobre-oscuro);
+  --p-borde: var(--tinta);
+  --p-tarjeta: rgba(22, 33, 58, .85);
+  --p-tarjeta-borde: var(--oscuro-borde);
+  --p-nota: rgba(31, 95, 224, .18);
+  --p-acento: #8DB8FF;
+  --p-icono-fondo: rgba(141, 184, 255, .14);
+  --p-boton: var(--blanco);
+  --p-boton-texto: var(--tinta);
+}
+
+/* Páginas web: cálido, en ámbar suave */
+.producto--web {
+  --p-fondo: linear-gradient(135deg, #FFF1E0 0%, #FFFFFF 62%);
+  --p-borde: #F7DDBF;
+  --p-tarjeta-borde: #F5DCC0;
+  --p-nota: #FDE7CF;
+  --p-acento: var(--ambar-texto);
+  --p-icono-fondo: #FDE2C4;
+}
+
+/* Automatizaciones: oscuro con brillo ámbar y rejilla de puntos (aire "técnico") */
+.producto--automatizaciones {
+  --p-fondo:
+    radial-gradient(640px 380px at 100% 0%, rgba(240, 138, 36, .35), transparent 65%),
+    radial-gradient(circle at 1px 1px, rgba(255, 255, 255, .07) 1px, transparent 0) 0 0 / 20px 20px,
+    #111A2B;
+  --p-texto: var(--blanco);
+  --p-suave: var(--texto-sobre-oscuro);
+  --p-borde: #111A2B;
+  --p-tarjeta: rgba(255, 255, 255, .05);
+  --p-tarjeta-borde: rgba(255, 255, 255, .10);
+  --p-nota: rgba(240, 138, 36, .14);
+  --p-acento: var(--ambar);
+  --p-icono-fondo: rgba(240, 138, 36, .16);
+  --p-boton: var(--ambar);
+  --p-boton-texto: var(--tinta);
+}
+
+/* A medida: gris claro con rejilla, como un plano de trabajo */
+.producto--medida {
+  --p-fondo:
+    linear-gradient(rgba(14, 23, 38, .045) 1px, transparent 1px) 0 0 / 28px 28px,
+    linear-gradient(90deg, rgba(14, 23, 38, .045) 1px, transparent 1px) 0 0 / 28px 28px,
+    #F1F5F9;
+  --p-borde: var(--borde-fuerte);
+  --p-tarjeta: var(--blanco);
+  --p-nota: var(--blanco);
+  --p-acento: var(--tinta);
+  --p-icono-fondo: var(--blanco);
+}
+
+/* =========================================================================
+   9. FUNCIONES RECOMENDADAS EN 3D
+   El contenedor tiene perspectiva; las recomendadas "salen" hacia nosotros
+   (translateZ positivo) y las demás se hunden (negativo).
+   La sombra sólida de 6 px hacia abajo hace de "canto": parece una tecla gruesa.
+   --retraso-mod lo pone el JS (una pizca más por cada módulo): efecto ola.
+   ========================================================================= */
+.modulos { perspective: 1400px; }
+.modulo {
+  transition:
+    transform .55s var(--curva-rebote),
+    box-shadow .45s var(--curva),
+    opacity .4s ease,
+    border-color .3s ease,
+    background-color .3s ease;
+  transition-delay: var(--retraso-mod, 0ms);
+}
+.modulo.recomendado {
+  transform: translateY(-6px) translateZ(36px) rotateX(10deg);
+  background: linear-gradient(160deg, #FFFFFF 30%, #E8EFFD);
+  box-shadow:
+    inset 0 0 0 1px var(--azul),
+    0 6px 0 #1747A8,
+    0 26px 34px -10px rgba(31, 95, 224, .45);
+  z-index: 1;
+}
+.modulo.recomendado:hover { transform: translateY(-10px) translateZ(48px) rotateX(0deg); }
+.modulo.atenuado { transform: translateZ(-40px); }
+
+/* =========================================================================
+   10. GRÁFICAS 3D DE LA DEMO
+   ========================================================================= */
+.grafica { position: relative; }
+
+/* --- Barras en 3D (prismas) ---
+   Cada trozo de barra tiene dos caras extra hechas con pseudoelementos:
+   ::before es la tapa de arriba y ::after el lateral derecho.
+   skewX/skewY(-45deg) las inclinan para que parezcan ir "hacia el fondo" */
+.prisma {
+  --fondo-3d: 12px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: calc(100% - var(--fondo-3d) - 2px);
+  max-width: 54px;
+  height: 0;
+  margin-right: var(--fondo-3d);
+  transition: height .6s var(--curva), filter .2s ease;
+}
+.barra:hover .prisma { filter: brightness(1.18); }
+.prisma__trozo { position: relative; min-height: 2px; background: var(--cara); }
+.prisma__trozo::after {
+  content: "";
+  position: absolute; top: 0; left: 100%;
+  width: var(--fondo-3d); height: 100%;
+  background: var(--lado);
+  transform: skewY(-45deg);
+  transform-origin: top left;
+}
+.prisma__trozo:first-child::before {
+  content: "";
+  position: absolute; bottom: 100%; left: 0;
+  width: 100%; height: var(--fondo-3d);
+  background: var(--tapa);
+  transform: skewX(-45deg);
+  transform-origin: bottom left;
+}
+.prisma__trozo:last-child { border-radius: 0 0 2px 2px; }
+.prisma__trozo--azul  { --cara: #1F5FE0; --tapa: #6A97F3; --lado: #143F9A; }
+.prisma__trozo--ambar { --cara: #F08A24; --tapa: #F7B56E; --lado: #B6620F; }
+/* La cifra de encima deja hueco para la tapa */
+.grafica--barras .barra__valor,
+.grafica--apiladas .barra__valor { margin-bottom: 14px; }
+.grafica--barras, .grafica--apiladas { padding-top: 40px; }
+
+/* Leyenda (por ejemplo, "Repiten / Nuevos") */
+.grafica__leyenda {
+  position: absolute; top: 0; left: 0;
+  display: flex; gap: 16px;
+  font-size: .8rem; color: var(--texto-sobre-oscuro);
+}
+.grafica__leyenda li { display: flex; align-items: center; gap: 6px; }
+.muestra { width: 10px; height: 10px; border-radius: 3px; background: var(--color); }
+
+/* --- Área en 3D: la gráfica se inclina hacia atrás como si estuviera sobre una mesa --- */
+.grafica--area, .grafica--donut, .grafica--medidor { display: block; border-bottom: 0; padding-top: 0; }
+.area3d {
+  height: 100%;
+  transform: perspective(900px) rotateX(20deg);
+  transform-origin: 50% 100%;
+}
+.area3d svg { width: 100%; height: 100%; overflow: visible; }
+.area3d__guia { stroke: #26344F; stroke-width: 1; }
+.area3d__relleno { opacity: 0; transition: opacity .8s ease .4s; }
+.area3d__cinta { fill: #143F9A; opacity: 0; transition: opacity .6s ease .3s; }
+/* pathLength="1" (en el HTML) hace que la línea mida 1: así dasharray/offset de 1 la ocultan entera,
+   y al pasar el offset a 0 la línea "se dibuja" sola */
+.area3d__linea { fill: none; stroke: #6A97F3; stroke-width: 3; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 1.1s var(--curva); }
+.area3d__punto { fill: var(--tinta); stroke: #F7B56E; stroke-width: 3; transform-box: fill-box; transform-origin: center; transform: scale(0); transition: transform .4s var(--curva-rebote); }
+.area3d__punto:hover { stroke: var(--blanco); }
+.area3d__texto { fill: var(--texto-sobre-oscuro); font: 12px var(--fuente-texto); text-anchor: middle; }
+.area3d.dibujada .area3d__relleno, .area3d.dibujada .area3d__cinta { opacity: 1; }
+.area3d.dibujada .area3d__linea { stroke-dashoffset: 0; }
+.area3d.dibujada .area3d__punto { transform: scale(1); }
+
+/* --- Donut en 3D ---
+   Apilamos varias capas iguales (un conic-gradient con un agujero) separadas con translateZ.
+   Las de abajo son más oscuras: juntas parecen el canto de un disco grueso */
+.donut3d {
+  height: 100%;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  align-items: center;
+  gap: 20px;
+}
+.donut3d__escenario { perspective: 900px; display: grid; place-items: center; height: 230px; }
+.donut3d__disco {
+  position: relative;
+  width: 200px; height: 200px;
+  transform-style: preserve-3d;
+  transform: rotateX(58deg) rotateZ(0deg);
+  animation: donut-entra 1.1s var(--curva) backwards;
+}
+.donut3d__capa {
+  position: absolute; inset: 0;
+  border-radius: 50%;
+  /* mask: deja ver solo el anillo (fuera del 40 % del centro) */
+  -webkit-mask: radial-gradient(circle, transparent 39%, #000 40%);
+  mask: radial-gradient(circle, transparent 39%, #000 40%);
+}
+.donut3d__capa--canto { filter: brightness(.55); }
+@keyframes donut-entra {
+  from { transform: rotateX(58deg) rotateZ(-140deg) scale(.6); opacity: 0; }
+}
+.donut3d__leyenda { display: flex; flex-direction: column; gap: 10px; font-size: .9rem; }
+.donut3d__leyenda li { display: grid; grid-template-columns: 12px 1fr auto; align-items: center; gap: 10px; }
+.donut3d__leyenda span:last-child { color: var(--texto-sobre-oscuro); }
+.donut3d__total { font: 700 1.4rem var(--fuente-titulos); margin-bottom: 4px; }
+.donut3d__total small { display: block; font: 400 .85rem var(--fuente-texto); color: var(--texto-sobre-oscuro); }
+
+/* --- Medidor en 3D (semicírculo) --- */
+.medidor3d {
+  height: 100%;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+}
+.medidor3d svg {
+  width: min(100%, 360px);
+  overflow: visible;
+  transform: perspective(700px) rotateX(24deg);
+}
+.medidor3d__pista { fill: none; stroke: #26344F; stroke-width: 26; stroke-linecap: round; }
+.medidor3d__canto, .medidor3d__valor {
+  fill: none; stroke-width: 26; stroke-linecap: round;
+  stroke-dasharray: 100; stroke-dashoffset: 100;      /* empieza vacío */
+  transition: stroke-dashoffset 1.2s var(--curva);
+}
+.medidor3d__canto { stroke: #7A3F07; }
+.medidor3d__cifra { fill: var(--blanco); font: 700 44px var(--fuente-titulos); text-anchor: middle; }
+.medidor3d__escala { fill: var(--texto-sobre-oscuro); font: 12px var(--fuente-texto); text-anchor: middle; }
+.medidor3d p { color: var(--texto-sobre-oscuro); font-size: .95rem; text-align: center; }
+.medidor3d p strong { color: var(--blanco); }
+
+/* Plan de automatizaciones: borde ámbar para distinguirlo */
+.plan--auto { border-color: #F5C894; background: linear-gradient(180deg, #FFF8F0, var(--blanco) 40%); }
+.plan--auto .insignia { align-self: flex-start; }
+/* Con 5 planes en fila cada tarjeta es más estrecha: algo menos de relleno y títulos
+   un poco más pequeños, para que "Automatizaciones" quepa sin salirse */
+.planes { gap: 12px; }
+.planes .plan { padding: 24px 22px; }
+.planes .plan h3 { font-size: 1.25rem; }
+
+/* En el móvil el donut y su leyenda van uno encima de otro: la caja crece con ellos */
+.grafica--donut { height: auto; min-height: 260px; }
+.donut3d__leyenda .donut3d__total { display: block; }

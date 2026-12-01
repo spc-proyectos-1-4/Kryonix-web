@@ -157,8 +157,10 @@ function iniciarFiltroSectores() {
 
       botones.forEach((b) => b.setAttribute('aria-pressed', String(b === boton)));
 
-      modulos.forEach((modulo) => {
+      modulos.forEach((modulo, i) => {
         const sectores = modulo.dataset.sectores.split(' ');
+        // Cada módulo cambia 25 ms después del anterior: se ve como una ola
+        modulo.style.setProperty('--retraso-mod', `${i * 25}ms`);
         const recomendado = sector !== 'todos' && sectores.includes(sector);
         modulo.classList.toggle('recomendado', recomendado);
         modulo.classList.toggle('atenuado', sector !== 'todos' && !recomendado);
@@ -172,10 +174,12 @@ function iniciarFiltroSectores() {
    Los datos están separados de la lógica: si queréis cambiar un número o
    añadir un panel, solo tocáis este objeto, no el código que dibuja.
    s = semana, m = mes. up: true sube (verde), false baja (naranja), null neutro.
+   tipo: qué gráfica se dibuja (barras, area, donut, apiladas o medidor).
    ------------------------------------------------------------------------- */
 const PANELES = {
   ventas: {
     nombre: 'Ventas',
+    tipo: 'barras',
     pregunta: '¿Cuánto estoy facturando y qué es lo que más vendo?',
     euros: true,
     grafica: 'Facturado por',
@@ -194,6 +198,7 @@ const PANELES = {
   },
   reservas: {
     nombre: 'Reservas',
+    tipo: 'area',
     pregunta: '¿Qué días y horas se llenan, y cuáles se quedan vacías?',
     euros: false,
     grafica: 'Citas por',
@@ -212,6 +217,9 @@ const PANELES = {
   },
   stock: {
     nombre: 'Stock',
+    tipo: 'donut',
+    graficaFija: 'Valor del stock por categoría',   // el donut no cambia con el periodo: el stock es "hoy"
+    donut: [['Categoría A', 4740], ['Categoría B', 3370], ['Categoría C', 2620], ['Categoría D', 1750]],
     pregunta: '¿Qué se gasta más y qué tengo que pedir ya?',
     euros: false,
     grafica: 'Unidades gastadas por',
@@ -230,6 +238,7 @@ const PANELES = {
   },
   clientes: {
     nombre: 'Clientes',
+    tipo: 'apiladas',
     pregunta: '¿Mis clientes repiten? ¿Quién lleva tiempo sin venir?',
     euros: false,
     grafica: 'Clientes atendidos por',
@@ -242,12 +251,20 @@ const PANELES = {
     ],
     barrasSemana: [9, 11, 8, 12, 16, 8],
     barrasMes: [57, 63, 60, 68],
+    // De cada barra, cuántos clientes repiten (el resto son nuevos: 11 a la semana, 41 al mes)
+    repitenSemana: [8, 9, 7, 10, 12, 7],
+    repitenMes: [48, 52, 50, 57],
     listaSemana: [['Recomendación', 5], ['Google', 3], ['Redes sociales', 2], ['Pasaba por delante', 1]],
     listaMes: [['Recomendación', 17], ['Google', 12], ['Redes sociales', 8], ['Pasaba por delante', 4]],
     aviso: 'Idea: 18 clientes llevan más de 6 meses sin venir. Mándales un recordatorio.'
   },
   equipo: {
     nombre: 'Equipo',
+    tipo: 'medidor',
+    graficaFija: 'Aprovechamiento del equipo',
+    // [horas facturadas, horas trabajadas]
+    medidorSemana: [94, 118],
+    medidorMes: [371, 486],
     pregunta: '¿Cuántas horas trabajamos y cuántas se facturan?',
     euros: false,
     grafica: 'Horas facturadas por',
@@ -282,6 +299,7 @@ function iniciarDemo() {
     pregunta: document.getElementById('demo-pregunta'),
     kpis: document.getElementById('demo-kpis'),
     graficaTitulo: document.getElementById('demo-grafica-titulo'),
+    graficaPista: document.getElementById('demo-grafica-pista'),
     grafica: document.getElementById('demo-grafica'),
     listaTitulo: document.getElementById('demo-lista-titulo'),
     lista: document.getElementById('demo-lista'),
@@ -312,7 +330,7 @@ function iniciarDemo() {
     // textContent (y no innerHTML) para meter texto: es más seguro porque
     // nunca interpreta el texto como HTML
     el.pregunta.textContent = p.pregunta;
-    el.graficaTitulo.textContent = `${p.grafica} ${semana ? 'día' : 'semana'}`;
+    el.graficaTitulo.textContent = p.graficaFija || `${p.grafica} ${semana ? 'día' : 'semana'}`;
     el.listaTitulo.textContent = p.listaTitulo;
     el.aviso.textContent = p.aviso;
 
@@ -328,28 +346,12 @@ function iniciarDemo() {
       return tarjeta;
     }));
 
-    // Gráfica de barras: la altura de cada barra es su valor dividido entre el máximo
-    const valores = semana ? p.barrasSemana : p.barrasMes;
-    const etiquetas = semana ? DIAS : SEMANAS;
-    const maximo = Math.max(...valores);
-    const rellenos = [];
-
-    el.grafica.replaceChildren(...valores.map((valor, i) => {
-      const barra = crear('div', 'barra');
-      barra.title = `${etiquetas[i]}: ${formatear(valor, p.euros)}`;   // tooltip al pasar el ratón
-      const relleno = crear('div', 'barra__relleno');
-      relleno.dataset.altura = `${Math.round((valor / maximo) * 85)}%`;
-      rellenos.push(relleno);
-      barra.append(crear('span', 'barra__valor', abreviar(valor, p.euros)), relleno, crear('span', 'barra__etiqueta', etiquetas[i]));
-      return barra;
-    }));
-
-    // Ponemos la altura un fotograma después de crear las barras para que
-    // la transición CSS se vea (de 0 a su altura). requestAnimationFrame
-    // espera al siguiente dibujado del navegador.
-    requestAnimationFrame(() => {
-      rellenos.forEach((r) => { r.style.height = r.dataset.altura; });
-    });
+    // Gráfica: cada panel dice qué tipo usa (p.tipo) y llamamos a la función que la dibuja.
+    // Así añadir un tipo nuevo es escribir una función y apuntarla en GRAFICAS.
+    const tipo = p.tipo || 'barras';
+    el.grafica.className = `grafica grafica--${tipo}`;
+    el.graficaPista.textContent = PISTAS[tipo];
+    GRAFICAS[tipo](el.grafica, p, semana);
 
     // Lista con barras horizontales. Algunos valores son texto ("91 %"),
     // así que con parseFloat sacamos el número para calcular el ancho.
@@ -369,6 +371,227 @@ function iniciarDemo() {
   }
 
   dibujar();  // primer dibujo al cargar la página
+}
+
+/* -------------------------------------------------------------------------
+   4b. GRÁFICAS DE LA DEMO
+   Cada función recibe el contenedor, los datos del panel y si es semana o mes.
+   Todas siguen el mismo patrón:
+     1) crear los elementos con altura/longitud 0,
+     2) meterlos en la página,
+     3) en el siguiente fotograma (requestAnimationFrame) ponerles su tamaño real:
+        así la transición del CSS anima el cambio.
+   ------------------------------------------------------------------------- */
+const PISTAS = {
+  barras: 'Pasa el ratón por las barras',
+  apiladas: 'Pasa el ratón por las barras',
+  area: 'Pasa el ratón por los puntos',
+  donut: 'Cuánto vale cada categoría',
+  medidor: 'Horas facturadas de las trabajadas'
+};
+
+const GRAFICAS = {
+  barras: graficaBarras,
+  apiladas: graficaBarras,   // la misma función: si hay datos de "repiten", parte cada barra en dos
+  area: graficaArea,
+  donut: graficaDonut,
+  medidor: graficaMedidor
+};
+
+// Barras en 3D. En las "apiladas", cada barra lleva dos trozos: repiten (azul) y nuevos (ámbar)
+function graficaBarras(contenedor, p, semana) {
+  const valores = semana ? p.barrasSemana : p.barrasMes;
+  const etiquetas = semana ? DIAS : SEMANAS;
+  const repiten = p.tipo === 'apiladas' ? (semana ? p.repitenSemana : p.repitenMes) : null;
+  const maximo = Math.max(...valores);
+  const prismas = [];
+
+  contenedor.replaceChildren(...valores.map((valor, i) => {
+    const barra = crear('div', 'barra');
+    const prisma = crear('div', 'prisma');
+    prisma.dataset.altura = `${Math.round((valor / maximo) * 78)}%`;
+
+    if (repiten) {
+      const nuevos = valor - repiten[i];
+      barra.title = `${etiquetas[i]}: ${repiten[i]} repiten y ${nuevos} nuevos`;
+      // El primer trozo es el de arriba (el flex va de arriba abajo)
+      prisma.append(trozo('ambar', nuevos / valor), trozo('azul', repiten[i] / valor));
+    } else {
+      barra.title = `${etiquetas[i]}: ${formatear(valor, p.euros)}`;
+      prisma.append(trozo('azul', 1));
+    }
+    prismas.push(prisma);
+    barra.append(crear('span', 'barra__valor', abreviar(valor, p.euros)), prisma, crear('span', 'barra__etiqueta', etiquetas[i]));
+    return barra;
+  }));
+
+  if (repiten) contenedor.append(leyenda([['Repiten', '#1F5FE0'], ['Nuevos', '#F08A24']]));
+  contenedor.setAttribute('aria-label', etiquetas.map((e, i) => `${e}: ${formatear(valores[i], p.euros)}`).join(', '));
+  requestAnimationFrame(() => prismas.forEach((prisma) => { prisma.style.height = prisma.dataset.altura; }));
+
+  // Un trozo de barra: "flex-grow" con la fracción hace que ocupe su parte de la altura
+  function trozo(color, fraccion) {
+    const elemento = crear('div', `prisma__trozo prisma__trozo--${color}`);
+    elemento.style.flex = `${fraccion} 1 0`;
+    return elemento;
+  }
+}
+
+// Área en 3D: una línea con relleno degradado y una "cinta" debajo que le da grosor
+function graficaArea(contenedor, p, semana) {
+  const valores = semana ? p.barrasSemana : p.barrasMes;
+  const etiquetas = semana ? DIAS : SEMANAS;
+  const ancho = 600, alto = 250, margen = 34, base = alto - 34, grosor = 9;
+  const maximo = Math.max(...valores) * 1.15;    // 15 % de aire por arriba
+
+  // Pasamos cada valor a coordenadas (x, y) dentro del dibujo. En SVG la y crece hacia abajo
+  const puntos = valores.map((v, i) => [
+    margen + i * (ancho - 2 * margen) / (valores.length - 1),
+    base - (v / maximo) * (base - 20)
+  ]);
+  const linea = puntos.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join(' ');
+  const ultimo = puntos[puntos.length - 1];
+  const area = `${linea} L${ultimo[0]} ${base} L${puntos[0][0]} ${base} Z`;
+  // La cinta: la línea de ida y, de vuelta, la misma línea unos píxeles más abajo
+  const cinta = linea + ' ' + puntos.slice().reverse().map(([x, y]) => `L${x.toFixed(1)} ${(y + grosor).toFixed(1)}`).join(' ') + ' Z';
+
+  const lienzo = svg('svg', { viewBox: `0 0 ${ancho} ${alto + grosor}`, 'aria-hidden': 'true' });
+  const defs = svg('defs');
+  const degradado = svg('linearGradient', { id: 'area-degradado', x1: 0, y1: 0, x2: 0, y2: 1 });
+  degradado.append(svg('stop', { offset: '0%', 'stop-color': '#1F5FE0', 'stop-opacity': .55 }),
+                   svg('stop', { offset: '100%', 'stop-color': '#1F5FE0', 'stop-opacity': 0 }));
+  defs.append(degradado);
+  lienzo.append(defs);
+
+  for (let k = 0; k < 4; k++) {                  // 4 líneas de guía horizontales
+    const y = base - k * (base - 20) / 3;
+    lienzo.append(svg('line', { x1: margen, x2: ancho - margen, y1: y, y2: y, class: 'area3d__guia' }));
+  }
+  lienzo.append(
+    svg('path', { d: area, fill: 'url(#area-degradado)', class: 'area3d__relleno' }),
+    svg('path', { d: cinta, class: 'area3d__cinta' }),
+    svg('path', { d: linea, class: 'area3d__linea', pathLength: 1 })
+  );
+  puntos.forEach(([x, y], i) => {
+    const punto = svg('circle', { cx: x, cy: y, r: 6, class: 'area3d__punto' });
+    punto.style.transitionDelay = `${0.4 + i * 0.12}s`;    // aparecen detrás de la línea
+    const titulo = svg('title');                          // <title> en SVG = tooltip
+    titulo.textContent = `${etiquetas[i]}: ${formatear(valores[i], p.euros)}`;
+    punto.append(titulo);
+    const cifra = svg('text', { x, y: y - 14, class: 'area3d__texto' });
+    cifra.textContent = abreviar(valores[i], p.euros);
+    const etiqueta = svg('text', { x, y: alto + grosor - 4, class: 'area3d__texto' });
+    etiqueta.textContent = etiquetas[i];
+    lienzo.append(punto, cifra, etiqueta);
+  });
+
+  const escena = crear('div', 'area3d');
+  escena.append(lienzo);
+  contenedor.replaceChildren(escena);
+  contenedor.setAttribute('aria-label', etiquetas.map((e, i) => `${e}: ${formatear(valores[i], p.euros)}`).join(', '));
+  // Doble fotograma: el primero pinta todo "apagado" y en el segundo encendemos la animación
+  requestAnimationFrame(() => requestAnimationFrame(() => escena.classList.add('dibujada')));
+}
+
+// Donut en 3D: capas iguales apiladas con translateZ; las de abajo, más oscuras, forman el canto
+function graficaDonut(contenedor, p) {
+  const colores = ['#1F5FE0', '#F08A24', '#7FA8F5', '#F7C38C'];
+  const total = p.donut.reduce((suma, [, valor]) => suma + valor, 0);
+
+  // conic-gradient: cada categoría ocupa su porción de los 360 grados
+  let acumulado = 0;
+  const tramos = p.donut.map(([, valor], i) => {
+    const desde = (acumulado / total) * 360;
+    acumulado += valor;
+    const hasta = (acumulado / total) * 360;
+    return `${colores[i]} ${desde.toFixed(1)}deg ${hasta.toFixed(1)}deg`;
+  });
+  const fondo = `conic-gradient(${tramos.join(', ')})`;
+
+  const disco = crear('div', 'donut3d__disco');
+  const CAPAS = 14;
+  for (let k = CAPAS - 1; k >= 0; k--) {
+    const capa = crear('div', 'donut3d__capa' + (k > 0 ? ' donut3d__capa--canto' : ''));
+    capa.style.background = fondo;
+    capa.style.transform = `translateZ(${-k * 1.5}px)`;   // cada capa, 1,5 px más abajo
+    disco.append(capa);
+  }
+  const escenario = crear('div', 'donut3d__escenario');
+  escenario.append(disco);
+
+  const lista = crear('ul', 'donut3d__leyenda');
+  const totalTexto = crear('li', 'donut3d__total', formatear(total, true));
+  totalTexto.append(crear('small', '', 'Valor total del stock'));
+  lista.append(totalTexto);
+  p.donut.forEach(([nombre, valor], i) => {
+    const fila = document.createElement('li');
+    const muestra = crear('span', 'muestra');
+    muestra.style.setProperty('--color', colores[i]);
+    fila.append(muestra, crear('span', '', nombre), crear('span', '', `${formatear(valor, true)} · ${Math.round(valor / total * 100)} %`));
+    lista.append(fila);
+  });
+
+  const envoltorio = crear('div', 'donut3d');
+  envoltorio.append(escenario, lista);
+  contenedor.replaceChildren(envoltorio);
+  contenedor.setAttribute('aria-label', p.donut.map(([n, v]) => `${n}: ${formatear(v, true)}`).join(', '));
+}
+
+// Medidor en 3D: medio círculo que se llena con el % de horas facturadas
+function graficaMedidor(contenedor, p, semana) {
+  const [facturadas, trabajadas] = semana ? p.medidorSemana : p.medidorMes;
+  const porcentaje = Math.round((facturadas / trabajadas) * 100);
+  const arco = 'M 40 160 A 120 120 0 0 1 280 160';   // medio círculo de radio 120
+
+  const lienzo = svg('svg', { viewBox: '0 0 320 200', 'aria-hidden': 'true' });
+  const defs = svg('defs');
+  const degradado = svg('linearGradient', { id: 'medidor-degradado', x1: 0, y1: 0, x2: 1, y2: 0 });
+  degradado.append(svg('stop', { offset: '0%', 'stop-color': '#F08A24' }), svg('stop', { offset: '100%', 'stop-color': '#F7B56E' }));
+  defs.append(degradado);
+
+  const canto = svg('path', { d: arco, class: 'medidor3d__canto', pathLength: 100, transform: 'translate(0 9)' });
+  const valor = svg('path', { d: arco, class: 'medidor3d__valor', pathLength: 100, stroke: 'url(#medidor-degradado)' });
+  const cifra = svg('text', { x: 160, y: 150, class: 'medidor3d__cifra' });
+  cifra.textContent = `${porcentaje} %`;
+  const cero = svg('text', { x: 40, y: 196, class: 'medidor3d__escala' });
+  cero.textContent = '0 %';
+  const cien = svg('text', { x: 280, y: 196, class: 'medidor3d__escala' });
+  cien.textContent = '100 %';
+  lienzo.append(defs, svg('path', { d: arco, class: 'medidor3d__pista', transform: 'translate(0 9)' }),
+                svg('path', { d: arco, class: 'medidor3d__pista' }), canto, valor, cifra, cero, cien);
+
+  const texto = document.createElement('p');
+  texto.append(crear('strong', '', `${facturadas} h`), ` facturadas de ${trabajadas} h trabajadas`);
+  const envoltorio = crear('div', 'medidor3d');
+  envoltorio.append(lienzo, texto);
+  contenedor.replaceChildren(envoltorio);
+  contenedor.setAttribute('aria-label', `Aprovechamiento ${porcentaje} %: ${facturadas} horas facturadas de ${trabajadas} trabajadas`);
+
+  // dashoffset 100 = vacío; 100 - porcentaje = lleno hasta ese punto
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    canto.style.strokeDashoffset = valor.style.strokeDashoffset = String(100 - porcentaje);
+  }));
+}
+
+// Leyenda pequeña: [['Repiten', color], ...]
+function leyenda(elementos) {
+  const lista = crear('ul', 'grafica__leyenda');
+  elementos.forEach(([texto, color]) => {
+    const fila = document.createElement('li');
+    const muestra = crear('span', 'muestra');
+    muestra.style.setProperty('--color', color);
+    fila.append(muestra, texto);
+    lista.append(fila);
+  });
+  return lista;
+}
+
+// Crea un elemento SVG. Ojo: los SVG necesitan createElementNS con su "espacio de nombres";
+// con createElement normal el navegador no los dibuja
+function svg(etiqueta, atributos = {}) {
+  const elemento = document.createElementNS('http://www.w3.org/2000/svg', etiqueta);
+  Object.entries(atributos).forEach(([nombre, valor]) => elemento.setAttribute(nombre, valor));
+  return elemento;
 }
 
 /* -------------------------------------------------------------------------
@@ -600,9 +823,9 @@ function crear(etiqueta, clase, texto) {
   return elemento;
 }
 
-// 4260 -> "4.260 €" (toLocaleString pone los puntos de miles a la española)
+// 4260 -> "4.260 €". Usamos miles() (más abajo) para que el punto salga siempre igual
 function formatear(numero, euros) {
-  return numero.toLocaleString('es-ES') + (euros ? ' €' : '');
+  return miles(numero) + (euros ? ' €' : '');
 }
 
 // 4260 -> "4,3k" para que quepa encima de la barra

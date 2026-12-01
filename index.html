@@ -136,10 +136,13 @@
         </div>
 
         <!-- "Escena" con perspectiva: dentro de ella los paneles giran en 3D al cambiar de pestaña -->
+        <!-- Cada panel tiene su clase (producto--gestion, producto--paneles...) con sus propios colores.
+             El icono de cada producto es decorativo (aria-hidden): el título ya dice qué es -->
         <div class="productos__escena">
 
-        <div class="producto" role="tabpanel" id="panel-gestion" aria-labelledby="tab-gestion">
+        <div class="producto producto--gestion" role="tabpanel" id="panel-gestion" aria-labelledby="tab-gestion">
           <div class="producto__texto">
+            <span class="producto__icono" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg></span>
             <h3>Software de gestión</h3>
             <p>Un programa para el día a día de tu negocio: clientes, citas, trabajos, stock y cobros, todo en un sitio y fácil de usar.</p>
             <p class="nota">Ya lo estamos construyendo para talleres mecánicos (Kryonix Taller) y lo adaptamos a otros tipos de negocio.</p>
@@ -155,8 +158,9 @@
           </ul>
         </div>
 
-        <div class="producto" role="tabpanel" id="panel-paneles" aria-labelledby="tab-paneles" hidden>
+        <div class="producto producto--paneles" role="tabpanel" id="panel-paneles" aria-labelledby="tab-paneles" hidden>
           <div class="producto__texto">
+            <span class="producto__icono" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 6-6"/></svg></span>
             <h3>Paneles de datos</h3>
             <p>Paneles que resumen tu negocio en números claros y gráficas: los miras 30 segundos y sabes cómo vas.</p>
             <p class="nota">Funcionan con nuestro software o conectados a los datos que ya tienes, por ejemplo tus hojas de cálculo.</p>
@@ -172,8 +176,9 @@
           </ul>
         </div>
 
-        <div class="producto" role="tabpanel" id="panel-web" aria-labelledby="tab-web" hidden>
+        <div class="producto producto--web" role="tabpanel" id="panel-web" aria-labelledby="tab-web" hidden>
           <div class="producto__texto">
+            <span class="producto__icono" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/><path d="M7 6.5h.01M10 6.5h.01"/></svg></span>
             <h3>Páginas web</h3>
             <p>Diseñamos y programamos la web de tu negocio a tu gusto: con tu logo, tus colores y lo que quieras enseñar. Como esta misma web.</p>
             <p class="nota">Pago único: la web es tuya. Si quieres que nos encarguemos de mantenerla y actualizarla, hay un mantenimiento mensual opcional.</p>
@@ -189,8 +194,9 @@
           </ul>
         </div>
 
-        <div class="producto" role="tabpanel" id="panel-automatizaciones" aria-labelledby="tab-automatizaciones" hidden>
+        <div class="producto producto--automatizaciones" role="tabpanel" id="panel-automatizaciones" aria-labelledby="tab-automatizaciones" hidden>
           <div class="producto__texto">
+            <span class="producto__icono" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg></span>
             <h3>Automatizaciones</h3>
             <p>Esas tareas que repites cada día o cada semana, siempre igual, pueden hacerse solas. Tú dejas de copiar, pegar y recordar, y te dedicas a tu negocio.</p>
             <p class="nota">Funcionan con nuestro software o con lo que ya usas: tu correo, tus hojas de cálculo, tu agenda o tu programa actual.</p>
@@ -206,8 +212,9 @@
           </ul>
         </div>
 
-        <div class="producto" role="tabpanel" id="panel-medida" aria-labelledby="tab-medida" hidden>
+        <div class="producto producto--medida" role="tabpanel" id="panel-medida" aria-labelledby="tab-medida" hidden>
           <div class="producto__texto">
+            <span class="producto__icono" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg></span>
             <h3>Software a medida</h3>
             <p>¿Tienes necesidades especiales? Partimos de lo que ya hemos construido y lo adaptamos a tu forma de trabajar.</p>
             <p class="nota">Primero escuchamos cómo trabajas; después te enseñamos un prototipo antes de construir nada.</p>
@@ -292,8 +299,9 @@
           <div class="kpis" id="demo-kpis"></div>
           <div class="demo__fila">
             <div class="caja caja--grafica">
-              <div class="caja__titulo"><h3 id="demo-grafica-titulo"></h3><span>Pasa el ratón por las barras</span></div>
-              <div class="grafica" id="demo-grafica"></div>
+              <div class="caja__titulo"><h3 id="demo-grafica-titulo"></h3><span id="demo-grafica-pista"></span></div>
+              <!-- role="img" + aria-label: el lector de pantalla lee un resumen de la gráfica (lo escribe el JS) -->
+              <div class="grafica" id="demo-grafica" role="img"></div>
             </div>
             <div class="caja caja--lista">
               <h3 id="demo-lista-titulo"></h3>
@@ -440,7 +448,7 @@
           <header class="seccion__cabecera">
             <span class="antetitulo">Precios</span>
             <h2>Planes claros, sin letra pequeña</h2>
-            <p>Software y paneles: paga mes a mes o de forma anual y ahórrate 2 meses al año. Las páginas web se pagan una sola vez.</p>
+            <p>Software y paneles: paga mes a mes o de forma anual y ahórrate 2 meses al año. Las páginas web se pagan una sola vez y las automatizaciones se presupuestan según la tarea.</p>
           </header>
           <div class="segmentado segmentado--claro" role="group" aria-label="Forma de pago">
             <button type="button" data-ciclo="mensual" aria-pressed="true">Mensual</button>
@@ -490,6 +498,21 @@
               <li>Soporte prioritario</li>
             </ul>
             <a href="#contacto" class="boton boton--principal">Quiero el Pro</a>
+          </article>
+
+          <article class="plan plan--auto">
+            <span class="insignia">Nuevo</span>
+            <h3>Automatizaciones</h3>
+            <p class="plan__para">Las tareas repetitivas de tu negocio, hechas solas.</p>
+            <p class="plan__precio">Presupuesto</p>
+            <p class="plan__nota">Puesta en marcha + mantenimiento mensual</p>
+            <ul class="lista-check">
+              <li>Vemos qué tareas merece la pena automatizar</li>
+              <li>Con tus herramientas: correo, hojas de cálculo, agenda…</li>
+              <li>Pruebas con tus datos reales</li>
+              <li>Mantenimiento y ajustes</li>
+            </ul>
+            <a href="#contacto" class="boton boton--borde" data-interes="Automatizar una tarea">Contarte mi tarea</a>
           </article>
 
           <article class="plan">
