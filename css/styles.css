@@ -916,7 +916,9 @@ a:hover { color: var(--azul-oscuro); }
    reglas como ".pasos li { transition: ... }", que si no anularían esta transición */
 body .revelar {
   opacity: 0;
-  transform: translateY(28px);
+  /* Aparece "levantándose": empieza inclinado hacia atrás y más abajo */
+  transform: perspective(1200px) rotateX(16deg) translateY(36px);
+  transform-origin: 50% 0;
   transition: opacity .8s var(--curva), transform .8s var(--curva);
   transition-delay: var(--retraso, 0ms);
 }
@@ -935,7 +937,6 @@ body .revelar.visible { opacity: 1; transform: none; }
 /* Tarjeta oscura con el ejemplo paso a paso */
 .flujo {
   position: relative;
-  overflow: hidden;
   margin: 0;
   padding: clamp(22px, 3vw, 36px);
   border-radius: var(--radio-grande);
@@ -1418,30 +1419,36 @@ body .revelar.visible { opacity: 1; transform: none; }
 .ventana--3d .ventana__contenido .ordenes li:nth-child(2) { --d: .24s; }
 .ventana--3d .ventana__contenido .ordenes li:nth-child(3) { --d: .28s; }
 
-/* Estado DESPLEGADO: la ventana se tumba (rotateX) y gira (rotateZ) como un plano,
-   y cada capa sube a su altura (translateZ). --giro-*-d lo pone el JS con el ratón */
+/* Estado DESPLEGADO: la ventana gira de lado (rotateY), como si la miraras desde un costado,
+   y cada capa se adelanta hacia ti (translateZ). Así las capas se separan en profundidad,
+   una delante de otra, en vez de apilarse hacia arriba. --giro-*-d lo pone el JS con el ratón */
 .ventana--3d.desplegada .ventana__marco {
-  transform: rotateX(calc(44deg + var(--giro-x-d, 0deg))) rotateY(0deg) rotateZ(calc(-28deg + var(--giro-y-d, 0deg))) scale(.8);
+  transform: rotateX(calc(6deg + var(--giro-x-d, 0deg))) rotateY(calc(-42deg + var(--giro-y-d, 0deg))) rotateZ(0deg) scale(.8);
 }
 /* En el móvil hay menos ancho: menos giro y más pequeño, para que no se salga */
 @media (max-width: 560px) {
-  .ventana--3d.desplegada .ventana__marco { transform: rotateX(40deg) rotateY(0deg) rotateZ(-20deg) scale(.7); }
+  .ventana--3d.desplegada .ventana__marco { transform: rotateX(4deg) rotateY(-28deg) rotateZ(0deg) scale(.74); }
+  /* --prof multiplica todas las distancias del despiece: en el móvil, algo más de la mitad */
+  .ventana--3d { --prof: .55; }
 }
-.ventana--3d.desplegada .app__menu { transform: translateZ(30px); box-shadow: 0 18px 26px rgba(14, 23, 38, .25); }
-.ventana--3d.desplegada .capa--cabecera { transform: translateZ(25px); }
-.ventana--3d.desplegada .capa--kpis { transform: translateZ(65px); }
-.ventana--3d.desplegada .capa--grafica { transform: translateZ(100px); box-shadow: 0 26px 34px rgba(14, 23, 38, .28); }
-.ventana--3d.desplegada .capa--citas { transform: translateZ(85px); box-shadow: 0 22px 30px rgba(14, 23, 38, .25); }
-.ventana--3d.desplegada .ventana__contenido .ordenes li { box-shadow: 0 14px 22px rgba(14, 23, 38, .2); }
-.ventana--3d.desplegada .ventana__contenido .ordenes li:nth-child(1) { transform: translateZ(55px); }
-.ventana--3d.desplegada .ventana__contenido .ordenes li:nth-child(2) { transform: translateZ(45px); }
-.ventana--3d.desplegada .ventana__contenido .ordenes li:nth-child(3) { transform: translateZ(35px); }
-.ventana--3d.desplegada .ventana__aviso { transform: translateZ(150px); }
+/* La ventana de fondo se oscurece un poco: así las capas que flotan delante destacan más */
+.ventana--3d .ventana__contenido { transition: background-color .9s var(--curva); }
+.ventana--3d.desplegada .ventana__contenido { background: #E9EEF5; }
+.ventana--3d.desplegada .app__menu { transform: translateZ(calc(50px * var(--prof, 1))); background: var(--blanco); box-shadow: -18px 18px 30px rgba(14, 23, 38, .25); }
+.ventana--3d.desplegada .capa--cabecera { transform: translateZ(calc(70px * var(--prof, 1))); }
+.ventana--3d.desplegada .capa--kpis { transform: translateZ(calc(130px * var(--prof, 1))); }
+.ventana--3d.desplegada .capa--grafica { transform: translateZ(calc(190px * var(--prof, 1))); box-shadow: -24px 24px 40px rgba(14, 23, 38, .3); }
+.ventana--3d.desplegada .capa--citas { transform: translateZ(calc(160px * var(--prof, 1))); box-shadow: -24px 24px 40px rgba(14, 23, 38, .28); }
+.ventana--3d.desplegada .ventana__contenido .ordenes li { box-shadow: -16px 16px 28px rgba(14, 23, 38, .22); }
+.ventana--3d.desplegada .ventana__contenido .ordenes li:nth-child(1) { transform: translateZ(calc(110px * var(--prof, 1))); }
+.ventana--3d.desplegada .ventana__contenido .ordenes li:nth-child(2) { transform: translateZ(calc(95px * var(--prof, 1))); }
+.ventana--3d.desplegada .ventana__contenido .ordenes li:nth-child(3) { transform: translateZ(calc(80px * var(--prof, 1))); }
+.ventana--3d.desplegada .ventana__aviso { transform: translateZ(calc(250px * var(--prof, 1))); }
 /* Los KPI, además de subir, se separan un poco entre sí */
 .ventana--3d .ventana__kpis { transform-style: preserve-3d; }
 .ventana--3d .ventana__kpis div { transition: transform .9s var(--curva) .1s; }
-.ventana--3d.desplegada .ventana__kpis div { box-shadow: 0 16px 24px rgba(14, 23, 38, .22); background: var(--blanco); }
-.ventana--3d.desplegada .ventana__kpis .aviso { background: #FFF4E8; transform: translateZ(30px); }
+.ventana--3d.desplegada .ventana__kpis div { box-shadow: -16px 16px 26px rgba(14, 23, 38, .22); background: var(--blanco); }
+.ventana--3d.desplegada .ventana__kpis .aviso { background: #FFF4E8; transform: translateZ(calc(40px * var(--prof, 1))); }
 
 /* =========================================================================
    12. DEMO: LOS PANELES SE VOLTEAN EN 3D AL CAMBIAR
@@ -1492,3 +1499,125 @@ body .revelar.visible { opacity: 1; transform: none; }
 .plan:hover::after { opacity: 1; }
 .plan--destacado { --brillo: rgba(255, 255, 255, .16); }
 .plan--auto { --brillo: rgba(240, 138, 36, .16); }
+
+/* =========================================================================
+   14. INCLINACIÓN 3D GENERAL (el mismo efecto que los planes)
+   El JS pone --rx/--ry (hacia dónde inclinar) y --mx/--my (dónde va el brillo)
+   en el elemento que tiene el ratón encima. Aquí decimos qué elementos lo usan.
+   :is(...) agrupa selectores para no repetir la regla 8 veces.
+   Solo en dispositivos con ratón (hover: hover): en el móvil no hay "encima".
+   ========================================================================= */
+@media (hover: hover) {
+  :is(.web-precio__caja, .kpi, .caja, .producto .tarjetas li, .pasos li, .persona, .flujo, .calculadora) {
+    position: relative;
+    transform-style: preserve-3d;
+    transition: transform .25s ease-out, box-shadow .35s var(--curva);
+  }
+  :is(.web-precio__caja, .kpi, .caja, .producto .tarjetas li, .pasos li, .persona, .flujo, .calculadora):hover {
+    z-index: 2;
+    transform: perspective(1000px) translateY(var(--sube, -6px)) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+    box-shadow: 0 30px 50px -22px rgba(14, 23, 38, .4);
+  }
+  /* Los grandes suben menos: si no, marean */
+  :is(.caja, .flujo, .calculadora) { --sube: -3px; }
+  /* Brillo que sigue al ratón */
+  :is(.web-precio__caja, .kpi, .caja, .producto .tarjetas li, .pasos li, .persona, .flujo, .calculadora)::after {
+    content: "";
+    position: absolute; inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: radial-gradient(320px circle at var(--mx, 50%) var(--my, 0%), var(--brillo, rgba(31, 95, 224, .10)), transparent 45%);
+    opacity: 0;
+    transition: opacity .3s ease;
+  }
+  :is(.web-precio__caja, .kpi, .caja, .producto .tarjetas li, .pasos li, .persona, .flujo, .calculadora):hover::after { opacity: 1; }
+  :is(.kpi, .caja, .flujo, .producto--paneles .tarjetas li, .producto--automatizaciones .tarjetas li) { --brillo: rgba(255, 255, 255, .10); }
+
+  /* Relieve: al inclinar, algunas partes "salen" hacia ti (translateZ) */
+  .kpi__valor, .kpi__cambio, .alerta, .pasos__num, .persona__foto, .flujo__paso,
+  .calculadora__resultado, .web-precio__caja .plan__precio { transition: transform .4s var(--curva); }
+  .kpi:hover .kpi__valor { transform: translateZ(34px); }
+  .kpi:hover .kpi__cambio { transform: translateZ(18px); }
+  .caja:hover .alerta { transform: translateZ(30px); }
+  .pasos li:hover .pasos__num { transform: translateZ(40px) rotateY(360deg); }   /* el número da una vuelta */
+  .persona:hover .persona__foto { transform: translateZ(45px); }
+  .flujo__pasos { transform-style: preserve-3d; }
+  .flujo:hover .flujo__paso { transform: translateZ(calc(14px + var(--z, 0px))); }
+  .flujo:hover .flujo__paso:nth-child(2) { --z: 8px; }
+  .flujo:hover .flujo__paso:nth-child(3) { --z: 16px; }
+  .flujo:hover .flujo__paso:nth-child(4) { --z: 24px; }
+  .calculadora:hover .calculadora__resultado { transform: translateZ(30px); }
+  .web-precio__caja:hover .plan__precio { transform: translateZ(35px); }
+
+  /* Dentro de la demo: filas del ranking y barras que se adelantan al pasar por encima */
+  .caja--lista .ranking { transform-style: preserve-3d; }
+  .ranking li { transition: transform .3s var(--curva); }
+  .ranking li:hover { transform: translateZ(22px) translateX(4px); }
+  .ranking li:hover .ranking__barra { filter: brightness(1.2); }
+  .grafica--barras, .grafica--apiladas { transform-style: preserve-3d; }
+  .barra:hover .prisma { transform: translateY(-8px); }
+  /* El donut gira un poco al pasar por encima, para ver su canto */
+  .donut3d__disco { transition: transform .9s var(--curva); }
+  .donut3d__escenario:hover .donut3d__disco { transform: rotateX(48deg) rotateZ(40deg); }
+  .donut3d__leyenda li { transition: transform .3s var(--curva); }
+  .donut3d__leyenda li:hover { transform: translateX(6px); }
+}
+.prisma { transition: height .6s var(--curva), filter .2s ease, transform .3s var(--curva); }
+
+/* =========================================================================
+   15. BOTONES-PASTILLA COMO TECLAS 3D
+   Una sombra sólida debajo hace de "canto". Al pasar el ratón la tecla sube
+   (más canto) y al pulsar se hunde (menos canto). Al activarse, gira sobre sí misma.
+   ========================================================================= */
+.pildora,
+.segmentado button {
+  transition: transform .2s var(--curva), box-shadow .2s var(--curva), background-color .3s ease, color .3s ease, border-color .3s ease;
+}
+.pildora { box-shadow: 0 3px 0 var(--borde-fuerte); }
+.pildora:hover { transform: translateY(-2px); box-shadow: 0 5px 0 var(--borde-fuerte); }
+.pildora:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--borde-fuerte); }
+.demo__paneles .pildora { box-shadow: 0 3px 0 #050B16; }
+.demo__paneles .pildora:hover { box-shadow: 0 5px 0 #050B16; }
+.demo__paneles .pildora[aria-pressed="true"] { box-shadow: 0 3px 0 #94A3B8; }
+.pestanas--animadas .pildora[aria-selected="true"] { box-shadow: none; }
+/* La animación arranca cada vez que el botón pasa a estar activo (cambia el atributo) */
+.pildora[aria-pressed="true"],
+.pildora[aria-selected="true"],
+.segmentado button[aria-pressed="true"] { animation: tecla-gira .55s var(--curva-rebote); }
+@keyframes tecla-gira { from { transform: perspective(400px) rotateX(-80deg); } }
+
+/* =========================================================================
+   16. DEMO: CAMBIO DE PERIODO CON VOLTEO "TIPO MARCADOR"
+   Las cifras de los KPI caen girando como las fichas de un marcador antiguo,
+   y las cajas giran un poco de lado.
+   ========================================================================= */
+.kpi { perspective: 600px; }
+.demo--periodo .kpi__valor { animation: cifra-cae .6s var(--curva) backwards; animation-delay: calc(var(--i, 0) * 70ms); }
+.demo--periodo .caja { animation: caja-periodo .7s var(--curva) backwards; }
+.demo--periodo .caja--lista { animation-delay: .1s; }
+@keyframes cifra-cae { from { transform: rotateX(90deg); opacity: .2; } }
+@keyframes caja-periodo { from { transform: perspective(1200px) rotateY(-14deg) scale(.97); } }
+
+/* La calculadora: el resultado cae girando cada vez que cambia (el JS pone .cambia) */
+.calculadora__resultado { perspective: 500px; }
+.calculadora__resultado.cambia output { display: inline-block; animation: cifra-cae .45s var(--curva); }
+
+/* =========================================================================
+   17. PREGUNTAS FRECUENTES Y FORMULARIO
+   ========================================================================= */
+/* Al abrir una pregunta, la respuesta se despliega hacia abajo como una solapa */
+.faq details { perspective: 900px; transition: transform .25s var(--curva), box-shadow .25s ease; }
+.faq details:hover { transform: translateY(-2px); box-shadow: 0 12px 24px -12px rgba(14, 23, 38, .25); }
+.faq details[open] { box-shadow: 0 16px 30px -14px rgba(31, 95, 224, .3); border-color: #C7D7FB; }
+.faq details[open] p { transform-origin: 50% 0; animation: solapa .5s var(--curva); }
+@keyframes solapa { from { transform: rotateX(-75deg); opacity: 0; } }
+.faq summary::after { transition: transform .3s var(--curva); }
+.faq details[open] summary::after { transform: rotate(180deg); }
+
+/* Campos del formulario: al escribir, el campo "se levanta" un poco */
+.campo input, .campo select, .campo textarea { transition: transform .2s var(--curva), box-shadow .2s ease, border-color .2s ease; }
+.campo input:focus, .campo select:focus, .campo textarea:focus {
+  transform: translateY(-2px);
+  border-color: var(--azul);
+  box-shadow: 0 0 0 4px var(--azul-claro), 0 10px 20px -10px rgba(31, 95, 224, .5);
+}

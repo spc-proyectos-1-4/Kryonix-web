@@ -314,27 +314,32 @@ function iniciarDemo() {
     boton.addEventListener('click', () => {
       if (estado.panel === clave) return;
       estado.panel = clave;
-      dibujar(true);   // true = con la animación 3D de cambio de panel
+      dibujar('panel');   // con la animación 3D de cambio de panel
     });
     contenedorPaneles.appendChild(boton);
   });
 
   document.querySelectorAll('[data-periodo]').forEach((boton) => {
-    boton.addEventListener('click', () => { estado.periodo = boton.dataset.periodo; dibujar(); });
+    boton.addEventListener('click', () => {
+      if (estado.periodo === boton.dataset.periodo) return;
+      estado.periodo = boton.dataset.periodo;
+      dibujar('periodo');   // con el volteo "tipo marcador" de las cifras
+    });
   });
 
   const demo = document.querySelector('.demo');
 
-  function dibujar(animar = false) {
+  // cambio: 'panel', 'periodo' o nada (primer dibujo, sin animación)
+  function dibujar(cambio) {
     const p = PANELES[estado.panel];
 
-    // Animación de cambio: quitamos la clase, forzamos al navegador a "darse cuenta"
-    // (leer offsetWidth lo obliga a recalcular) y la volvemos a poner. Sin ese paso
+    // Animación de cambio: quitamos las clases, forzamos al navegador a "darse cuenta"
+    // (leer offsetWidth lo obliga a recalcular) y ponemos la que toca. Sin ese paso
     // intermedio, la animación CSS no se repetiría.
-    if (animar && !reducirMovimiento()) {
-      demo.classList.remove('demo--cambia');
+    if (cambio && !reducirMovimiento()) {
+      demo.classList.remove('demo--cambia', 'demo--periodo');
       void demo.offsetWidth;
-      demo.classList.add('demo--cambia');
+      demo.classList.add(cambio === 'panel' ? 'demo--cambia' : 'demo--periodo');
     }
     const semana = estado.periodo === 'semana';
 
@@ -728,28 +733,49 @@ function iniciarVentana3D() {
 }
 
 /* -------------------------------------------------------------------------
-   7b. PLANES EN 3D
-   Al mover el ratón por un plan, calculamos hacia dónde inclinarlo y dónde
-   poner el brillo. El CSS hace el resto con esas variables.
+   7b. TARJETAS QUE SE INCLINAN EN 3D (planes, KPI, pasos, equipo...)
+   En vez de poner un "escuchador" en cada tarjeta, ponemos UNO en todo el
+   documento y miramos sobre qué tarjeta está el ratón con closest().
+   Esto se llama "delegación de eventos" y tiene una ventaja: funciona también
+   con tarjetas que se crean después (los KPI de la demo se crean de nuevo
+   cada vez que cambias de panel).
    ------------------------------------------------------------------------- */
-function iniciarPlanes3D() {
+// [selector, grados máximos de giro]. Las tarjetas grandes giran menos
+const INCLINABLES = [
+  ['.plan', 16], ['.kpi', 18], ['.persona', 18], ['.pasos li', 14],
+  ['.producto .tarjetas li', 14], ['.web-precio__caja', 10],
+  ['.caja', 6], ['.flujo', 6], ['.calculadora', 6]
+];
+const SELECTOR_INCLINABLES = INCLINABLES.map(([selector]) => selector).join(',');
+
+function iniciarInclinables() {
   const conRaton = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
   if (!conRaton || reducirMovimiento()) return;
 
-  document.querySelectorAll('.plan').forEach((plan) => {
-    plan.addEventListener('pointermove', (evento) => {
-      const caja = plan.getBoundingClientRect();
-      const x = (evento.clientX - caja.left) / caja.width;    // 0 a 1
-      const y = (evento.clientY - caja.top) / caja.height;
-      plan.style.setProperty('--ry', `${(x - 0.5) * 16}deg`);   // ratón a la derecha → gira hacia la derecha
-      plan.style.setProperty('--rx', `${(0.5 - y) * 12}deg`);   // ratón arriba → se inclina hacia arriba
-      plan.style.setProperty('--mx', `${x * 100}%`);
-      plan.style.setProperty('--my', `${y * 100}%`);
-    });
-    plan.addEventListener('pointerleave', () => {
-      ['--rx', '--ry', '--mx', '--my'].forEach((v) => plan.style.removeProperty(v));
-    });
+  let actual = null;   // la tarjeta que se está inclinando ahora
+
+  function soltar(elemento) {
+    if (!elemento) return;
+    ['--rx', '--ry', '--mx', '--my'].forEach((v) => elemento.style.removeProperty(v));
+  }
+
+  document.addEventListener('pointermove', (evento) => {
+    const elemento = evento.target.closest(SELECTOR_INCLINABLES);
+    if (elemento !== actual) { soltar(actual); actual = elemento; }
+    if (!elemento) return;
+
+    const [, grados] = INCLINABLES.find(([selector]) => elemento.matches(selector));
+    const caja = elemento.getBoundingClientRect();
+    const x = (evento.clientX - caja.left) / caja.width;    // 0 (izquierda) a 1 (derecha)
+    const y = (evento.clientY - caja.top) / caja.height;    // 0 (arriba) a 1 (abajo)
+    elemento.style.setProperty('--ry', `${(x - 0.5) * grados}deg`);
+    elemento.style.setProperty('--rx', `${(0.5 - y) * grados * 0.75}deg`);
+    elemento.style.setProperty('--mx', `${x * 100}%`);
+    elemento.style.setProperty('--my', `${y * 100}%`);
   });
+
+  // Si el ratón sale de la ventana del navegador, soltamos la tarjeta
+  document.documentElement.addEventListener('pointerleave', () => { soltar(actual); actual = null; });
 }
 
 /* -------------------------------------------------------------------------
@@ -817,10 +843,18 @@ function iniciarCalculadora() {
   // Convierte lo escrito en número. Si está vacío o no es un número, cuenta como 0
   const leer = (campo) => Math.max(0, parseFloat(campo.value) || 0);
 
+  const resultado = formulario.querySelector('.calculadora__resultado');
+
   function calcular() {
     const alMes = leer(horas) * leer(coste) * 4.3;
-    salidaMes.textContent = `${miles(alMes)} €`;
+    const texto = `${miles(alMes)} €`;
+    if (texto === salidaMes.textContent) return;   // no ha cambiado: no animamos
+    salidaMes.textContent = texto;
     salidaAnio.textContent = `${miles(alMes * 12)} €`;
+    // Mismo truco que en la demo para repetir la animación
+    resultado.classList.remove('cambia');
+    void resultado.offsetWidth;
+    resultado.classList.add('cambia');
   }
 
   // "input" salta con cada tecla, no solo al salir del campo: el resultado se ve al momento
@@ -913,7 +947,7 @@ iniciarDemo();
 iniciarPrecios();
 iniciarFormulario();
 iniciarVentana3D();
-iniciarPlanes3D();
+iniciarInclinables();
 iniciarRevelado();
 iniciarCabecera();
 iniciarCalculadora();
