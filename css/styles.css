@@ -511,7 +511,8 @@ a:hover { color: var(--azul-oscuro); }
 .ranking { display: flex; flex-direction: column; gap: 14px; }
 .ranking__fila { display: flex; justify-content: space-between; gap: 8px; font-size: .875rem; margin-bottom: 6px; }
 .ranking__fila span:last-child { color: var(--texto-sobre-oscuro); }
-.ranking__pista { height: 8px; background: var(--oscuro-borde); border-radius: 99px; }
+/* contain: lo que pase dentro (la barra creciendo) no obliga a recolocar el resto de la página */
+.ranking__pista { height: 8px; background: var(--oscuro-borde); border-radius: 99px; contain: size layout; }
 .ranking__barra { height: 100%; background: var(--acento, var(--ambar)); border-radius: 99px; transition: width .45s ease; }
 .alerta {
   margin-top: auto;
@@ -944,21 +945,27 @@ body .revelar.visible { opacity: 1; transform: none; }
   width: 2px;
   background: repeating-linear-gradient(to bottom, #3B4A66 0 6px, transparent 6px 12px);
 }
-/* El punto de luz que recorre la línea: animamos "top" de arriba abajo */
+/* El punto de luz que recorre la línea.
+   Para que vaya fluido NO animamos "top" (eso obliga a recolocar la página en cada fotograma):
+   el pseudoelemento ocupa toda la altura de la línea, el punto se dibuja arriba con un
+   degradado y movemos la capa entera con transform, que lo hace la tarjeta gráfica. */
 .flujo__pasos::after {
   content: "";
-  position: absolute; left: 19px; top: 20px;
-  width: 10px; height: 10px;
-  border-radius: 50%;
-  background: var(--ambar);
-  box-shadow: 0 0 14px 4px rgba(240, 138, 36, .65);
+  position: absolute; left: -1px; top: 0; bottom: 0;
+  width: 50px;
+  pointer-events: none;
+  background: radial-gradient(circle at 25px 25px,
+      var(--ambar) 0 5px,
+      rgba(240, 138, 36, .6) 5.5px,
+      rgba(240, 138, 36, .22) 12px,
+      transparent 24px) 0 0 / 50px 50px no-repeat;
   animation: recorrer 4s linear infinite;
 }
 @keyframes recorrer {
-  0%   { top: 20px; opacity: 0; }
+  0%   { transform: translateY(0); opacity: 0; }
   5%   { opacity: 1; }
-  85%  { top: calc(100% - 30px); opacity: 1; }
-  100% { top: calc(100% - 30px); opacity: 0; }
+  85%  { transform: translateY(calc(100% - 50px)); opacity: 1; }
+  100% { transform: translateY(calc(100% - 50px)); opacity: 0; }
 }
 
 .flujo__paso { position: relative; z-index: 1; display: flex; align-items: center; gap: 16px; }
@@ -972,8 +979,20 @@ body .revelar.visible { opacity: 1; transform: none; }
   background: var(--oscuro-caja);
   border: 1px solid var(--oscuro-borde);
   color: #FFB066;
-  /* Cada icono se "enciende" cuando pasa el punto. Mismo ciclo de 4 s que el punto,
-     pero cada uno empieza más tarde (--n = número de paso) */
+  position: relative;
+}
+/* Cada icono se "enciende" cuando pasa el punto. Mismo ciclo de 4 s que el punto,
+   pero cada uno empieza más tarde (--n = número de paso).
+   El brillo va en una capa aparte y solo animamos su opacidad: animar box-shadow
+   directamente obligaría a repintar el icono en cada fotograma, sin parar */
+.flujo__icono::after {
+  content: "";
+  position: absolute; inset: -1px;
+  border-radius: inherit;
+  border: 1px solid var(--ambar);
+  box-shadow: 0 0 0 4px rgba(240, 138, 36, .18), 0 0 22px rgba(240, 138, 36, .45);
+  pointer-events: none;
+  opacity: 0;
   animation: encender 4s ease-out infinite;
   animation-delay: calc(var(--n, 0) * 1.13s);
 }
@@ -983,8 +1002,8 @@ body .revelar.visible { opacity: 1; transform: none; }
 .flujo__paso:nth-child(3) .flujo__icono { --n: 2; }
 .flujo__paso:nth-child(4) .flujo__icono { --n: 3; }
 @keyframes encender {
-  0%   { border-color: var(--ambar); box-shadow: 0 0 0 4px rgba(240, 138, 36, .18), 0 0 22px rgba(240, 138, 36, .45); }
-  25%, 100% { border-color: var(--oscuro-borde); box-shadow: none; }
+  0%   { opacity: 1; }
+  25%, 100% { opacity: 0; }
 }
 .flujo__pie {
   margin-top: 26px;
@@ -1276,7 +1295,8 @@ body .revelar.visible { opacity: 1; transform: none; }
   -webkit-mask: radial-gradient(circle, transparent 39%, #000 40%);
   mask: radial-gradient(circle, transparent 39%, #000 40%);
 }
-.donut3d__capa--canto { filter: brightness(.55); }
+/* El canto (capas de abajo) se oscurece desde el JS con una capa negra encima del color:
+   da el mismo resultado que filter: brightness(.55) pero sin un filtro por cada capa */
 @keyframes donut-entra {
   from { transform: rotateX(58deg) rotateZ(-140deg) scale(.6); opacity: 0; }
 }
@@ -1524,7 +1544,19 @@ body .revelar.visible { opacity: 1; transform: none; }
   .kpi:hover .kpi__valor { transform: translateZ(34px); }
   .kpi:hover .kpi__cambio { transform: translateZ(18px); }
   .caja:hover .alerta { transform: translateZ(30px); }
-  .pasos li:hover .pasos__num { transform: translateZ(40px) rotateY(360deg); }   /* el número da una vuelta */
+  /* El número sale hacia ti y da una vuelta. Va en dos pasos, con "translate" y "rotate"
+     (propiedades sueltas, cada una con su propia transición):
+     la tarjeta es 3D, así que si girase pegado a ella, la mitad del cuadrado que va
+     hacia atrás se metería por detrás del fondo y quedaría tapada (medio número).
+     Al entrar: primero se adelanta y luego gira. Al salir: primero gira y luego vuelve. */
+  .pasos__num {
+    transition: rotate .5s var(--curva), translate .2s var(--curva) .45s;
+  }
+  .pasos li:hover .pasos__num {
+    translate: 0 0 40px;
+    rotate: y 360deg;
+    transition: translate .2s var(--curva), rotate .6s var(--curva) .12s;
+  }
   .persona:hover .persona__foto { transform: translateZ(45px); }
   .flujo__pasos { transform-style: preserve-3d; }
   .flujo:hover .flujo__paso { transform: translateZ(calc(14px + var(--z, 0px))); }
@@ -1573,15 +1605,12 @@ body .revelar.visible { opacity: 1; transform: none; }
 
 /* =========================================================================
    16. DEMO: CAMBIO DE PERIODO CON VOLTEO "TIPO MARCADOR"
-   Las cifras de los KPI caen girando como las fichas de un marcador antiguo,
-   y las cajas giran un poco de lado.
+   Las cifras de los KPI caen girando como las fichas de un marcador antiguo
+   y las filas de la tabla entran una detrás de otra.
    ========================================================================= */
 .kpi { perspective: 600px; }
-.demo--periodo .kpi__valor { animation: cifra-cae .6s var(--curva) backwards; animation-delay: calc(var(--i, 0) * 70ms); }
-.demo--periodo .caja { animation: caja-periodo .7s var(--curva) backwards; }
-.demo--periodo .caja--lista { animation-delay: .1s; }
+/* El giro de las cifras al cambiar de semana a mes lo lanza el JS (cambiarPeriodo) */
 @keyframes cifra-cae { from { transform: rotateX(90deg); opacity: .2; } }
-@keyframes caja-periodo { from { transform: perspective(1200px) rotateY(-14deg) scale(.97); } }
 
 /* La calculadora: el resultado cae girando cada vez que cambia (el JS pone .cambia) */
 .calculadora__resultado { perspective: 500px; }
@@ -1619,7 +1648,9 @@ body .revelar.visible { opacity: 1; transform: none; }
    no sabría "mezclar" dos colores en una variable y el fondo cambiaría de golpe */
 @property --brillo-panel {
   syntax: "<color>";
-  inherits: true;
+  /* inherits: false es clave para la fluidez: si se heredara, mientras dura la transición
+     el navegador recalcularía los estilos de TODOS los elementos de la demo en cada fotograma */
+  inherits: false;
   initial-value: rgba(31, 95, 224, .30);
 }
 
@@ -1730,8 +1761,6 @@ body .revelar.visible { opacity: 1; transform: none; }
 .tabla tbody tr:hover { background: color-mix(in srgb, var(--acento) 14%, transparent); }
 .tabla td:first-child { font-weight: 600; }
 .demo--cambia .tabla tbody tr,
-.demo--periodo .tabla tbody tr { animation: fila-entra .5s var(--curva) backwards; animation-delay: calc(.35s + var(--i, 0) * 60ms); }
-@keyframes fila-entra { from { transform: translateX(-16px); opacity: 0; } }
 
 .estado-mini { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: .72rem; font-weight: 600; }
 .estado-mini--bien  { background: rgba(34, 197, 94, .15);  color: #86EFAC; }
@@ -1740,7 +1769,7 @@ body .revelar.visible { opacity: 1; transform: none; }
 
 /* Reparto: barra gruesa en 3D. Mismo truco que los prismas: tapa con skewX y lateral con skewY */
 .reparto { display: flex; flex-direction: column; gap: 22px; padding-top: 26px; }
-.reparto__barra { display: flex; height: 38px; margin-right: 12px; }
+.reparto__barra { display: flex; height: 38px; margin-right: 12px; contain: size layout; }   /* ver .ranking__pista */
 .reparto__trozo {
   --fondo-3d: 12px;
   position: relative;
