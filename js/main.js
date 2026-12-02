@@ -200,12 +200,12 @@ const PANELES = {
       mes: [['Tarjeta', 49], ['Bizum', 23], ['Efectivo', 19], ['Transferencia', 9]]
     },
     tipo: 'barras',
-    pregunta: '¿Cuánto estoy facturando y qué es lo que más vendo?',
+    pregunta: '¿Cuánto suman mis ventas y qué es lo que más vendo?',
     euros: true,
-    grafica: 'Facturado por',
+    grafica: 'Total de ventas por',
     listaTitulo: 'Lo que más se vende',
     kpis: [
-      { l: 'Facturado', s: '4.260 €', m: '17.900 €', ds: '▲ 12 % vs semana pasada', dm: '▲ 8 % vs mes pasado', up: true },
+      { l: 'Total de ventas', s: '4.260 €', m: '17.900 €', ds: '▲ 12 % vs semana pasada', dm: '▲ 8 % vs mes pasado', up: true },
       { l: 'Ventas y servicios', s: '58', m: '241', ds: '▲ 6 vs semana pasada', dm: '▲ 19 vs mes pasado', up: true },
       { l: 'Ticket medio', s: '73 €', m: '74 €', ds: '▼ 3 % vs semana pasada', dm: '▼ 1 % vs mes pasado', up: false },
       { l: 'Pendiente de cobro', s: '640 €', m: '1.420 €', ds: '3 clientes', dm: '7 clientes', up: null }
@@ -341,7 +341,7 @@ const PANELES = {
     icono: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
     tabla: {
       titulo: 'Resumen por persona',
-      columnas: ['Persona', 'Trabajadas', 'Facturadas', 'Aprovechamiento'],
+      columnas: ['Persona', 'Trabajadas', 'Cobradas', 'Aprovechamiento'],
       numericas: [1, 2, 3],
       // Esta tabla sí cambia con el periodo
       filasSemana: [['Ana', '42 h', '36 h', '86 %'], ['Luis', '40 h', '31 h', '78 %'], ['Marta', '36 h', '27 h', '75 %']],
@@ -349,7 +349,7 @@ const PANELES = {
     },
     extra: {
       tipo: 'mapa',
-      titulo: 'Horas facturadas por persona',
+      titulo: 'Horas cobradas por persona',
       unidad: ' h',
       semana: [['Ana', [7, 7, 5, 7, 8, 2]], ['Luis', [6, 6, 5, 6, 7, 1]], ['Marta', [5, 5, 4, 6, 5, 2]]],
       mes: [['Ana', [34, 36, 35, 36]], ['Luis', [30, 32, 30, 32]], ['Marta', [26, 27, 26, 27]]]
@@ -359,13 +359,13 @@ const PANELES = {
     // [horas facturadas, horas trabajadas]
     medidorSemana: [94, 118],
     medidorMes: [371, 486],
-    pregunta: '¿Cuántas horas trabajamos y cuántas se facturan?',
+    pregunta: '¿Cuántas horas trabajamos y cuántas se cobran?',
     euros: false,
-    grafica: 'Horas facturadas por',
-    listaTitulo: 'Horas facturadas por persona',
+    grafica: 'Horas cobradas por',
+    listaTitulo: 'Horas cobradas por persona',
     kpis: [
       { l: 'Horas trabajadas', s: '118 h', m: '486 h', ds: '3 personas', dm: '3 personas', up: null },
-      { l: 'Horas facturadas', s: '94 h', m: '371 h', ds: '▲ 6 % vs semana pasada', dm: '▲ 2 % vs mes pasado', up: true },
+      { l: 'Horas cobradas', s: '94 h', m: '371 h', ds: '▲ 6 % vs semana pasada', dm: '▲ 2 % vs mes pasado', up: true },
       { l: 'Aprovechamiento', s: '80 %', m: '76 %', ds: '▲ 3 puntos', dm: '▼ 1 punto', up: true },
       { l: 'Trabajos por persona', s: '8', m: '31', ds: 'de media', dm: 'de media', up: null }
     ],
@@ -562,7 +562,7 @@ const PISTAS = {
   apiladas: 'Pasa el ratón por las barras',
   area: 'Pasa el ratón por los puntos',
   donut: 'Cuánto vale cada categoría',
-  medidor: 'Horas facturadas de las trabajadas',
+  medidor: 'Horas cobradas de las trabajadas',
   reparto: 'Porcentaje del total',
   mapa: 'Más color, más alto'
 };
@@ -740,11 +740,11 @@ function graficaMedidor(contenedor, p, semana) {
                 svg('path', { d: arco, class: 'medidor3d__pista' }), canto, valor, cifra, cero, cien);
 
   const texto = document.createElement('p');
-  texto.append(crear('strong', '', `${facturadas} h`), ` facturadas de ${trabajadas} h trabajadas`);
+  texto.append(crear('strong', '', `${facturadas} h`), ` cobradas de ${trabajadas} h trabajadas`);
   const envoltorio = crear('div', 'medidor3d');
   envoltorio.append(lienzo, texto);
   contenedor.replaceChildren(envoltorio);
-  contenedor.setAttribute('aria-label', `Aprovechamiento ${porcentaje} %: ${facturadas} horas facturadas de ${trabajadas} trabajadas`);
+  contenedor.setAttribute('aria-label', `Aprovechamiento ${porcentaje} %: ${facturadas} horas cobradas de ${trabajadas} trabajadas`);
 
   // dashoffset 100 = vacío; 100 - porcentaje = lleno hasta ese punto
   requestAnimationFrame(() => requestAnimationFrame(() => {
