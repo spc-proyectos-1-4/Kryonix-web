@@ -430,7 +430,7 @@ function iniciarDemo() {
     boton.addEventListener('click', () => {
       if (estado.periodo === boton.dataset.periodo) return;
       estado.periodo = boton.dataset.periodo;
-      dibujar('periodo');   // con el volteo "tipo marcador" de las cifras
+      cambiarPeriodo();     // con el volteo "tipo marcador" de las cifras
     });
   });
 
@@ -469,17 +469,61 @@ function iniciarDemo() {
     document.querySelectorAll('[data-periodo]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.periodo === estado.periodo)));
   }
 
-  // cambio: 'panel', 'periodo' o nada (primer dibujo, sin animación)
+  // Cambio de semana a mes (o al revés). Para que vaya fluido hacemos lo mínimo:
+  // - Los KPI NO se crean de nuevo: solo cambiamos su texto. Así el navegador no tiene
+  //   que montar y pintar tarjetas nuevas justo cuando las cifras empiezan a girar.
+  // - El giro de cada cifra lo hace element.animate() (la "Web Animations API"): anima ese
+  //   elemento y nada más, sin tocar clases en toda la demo ni forzar recálculos.
+  // - Gráficas, lista y tablas se redibujan en el fotograma siguiente, cuando las cifras
+  //   ya han empezado a moverse.
+  function cambiarPeriodo() {
+    const p = PANELES[estado.panel];
+    const semana = estado.periodo === 'semana';
+    const animar = !reducirMovimiento();
+    marcarBotones();
+
+    el.kpis.querySelectorAll('.kpi').forEach((tarjeta, i) => {
+      const k = p.kpis[i];
+      const valor = tarjeta.querySelector('.kpi__valor');
+      valor.textContent = semana ? k.s : k.m;
+      tarjeta.querySelector('.kpi__cambio').textContent = semana ? k.ds : k.dm;
+      if (animar) {
+        // Ojo con el translateZ: con el ratón, la tarjeta es 3D (preserve-3d) y el número
+        // comparte espacio con su fondo. Al girar sobre su centro, la mitad de abajo se iría
+        // por detrás del fondo y quedaría tapada (se vería medio número hasta acabar).
+        // Adelantándolo 40 px mientras gira, nunca cruza por detrás.
+        valor.animate(
+          [{ transform: 'translateZ(40px) rotateX(90deg)', opacity: 0.2 }, { transform: 'translateZ(0) rotateX(0deg)', opacity: 1 }],
+          { duration: 600, delay: i * 70, easing: CURVA, fill: 'backwards' }
+        );
+      }
+    });
+
+    requestAnimationFrame(() => {
+      dibujarDatos(p, semana);
+      if (!animar) return;
+      // Las filas de la tabla entran una detrás de otra desde la izquierda
+      el.tabla.querySelectorAll('tbody tr').forEach((fila, i) => {
+        fila.animate(
+          [{ transform: 'translateX(-16px)', opacity: 0 }, { transform: 'none', opacity: 1 }],
+          { duration: 500, delay: 150 + i * 60, easing: CURVA, fill: 'backwards' }
+        );
+      });
+    });
+  }
+
+  // cambio: 'panel' o nada (primer dibujo, sin animación)
   function dibujar(cambio) {
     const p = PANELES[estado.panel];
 
-    // Animación de cambio: quitamos las clases, forzamos al navegador a "darse cuenta"
-    // (leer offsetWidth lo obliga a recalcular) y ponemos la que toca. Sin ese paso
-    // intermedio, la animación CSS no se repetiría.
-    if (cambio && !reducirMovimiento()) {
-      demo.classList.remove('demo--cambia', 'demo--periodo');
+    // Animación de cambio: quitamos la clase, forzamos al navegador a "darse cuenta"
+    // (leer offsetWidth lo obliga a recalcular) y la volvemos a poner. Sin ese paso
+    // intermedio, la animación CSS no se repetiría. (Aquí da igual el coste: el tablero
+    // está invisible porque acaba de salir girando)
+    if (cambio === 'panel' && !reducirMovimiento()) {
+      demo.classList.remove('demo--cambia');
       void demo.offsetWidth;
-      demo.classList.add(cambio === 'panel' ? 'demo--cambia' : 'demo--periodo');
+      demo.classList.add('demo--cambia');
     }
     const semana = estado.periodo === 'semana';
 
@@ -498,7 +542,6 @@ function iniciarDemo() {
     // textContent (y no innerHTML) para meter texto: es más seguro porque
     // nunca interpreta el texto como HTML
     el.pregunta.textContent = p.pregunta;
-    el.graficaTitulo.textContent = p.graficaFija || `${p.grafica} ${semana ? 'día' : 'semana'}`;
     el.listaTitulo.textContent = p.listaTitulo;
     el.aviso.textContent = p.aviso;
 
@@ -514,6 +557,13 @@ function iniciarDemo() {
       );
       return tarjeta;
     }));
+
+    dibujarDatos(p, semana);
+  }
+
+  // Todo lo que depende del periodo además de los KPI: gráfica, lista, tabla y fila extra
+  function dibujarDatos(p, semana) {
+    el.graficaTitulo.textContent = p.graficaFija || `${p.grafica} ${semana ? 'día' : 'semana'}`;
 
     // Gráfica: cada panel dice qué tipo usa (p.tipo) y llamamos a la función que la dibuja.
     // Así añadir un tipo nuevo es escribir una función y apuntarla en GRAFICAS.
@@ -687,12 +737,18 @@ function graficaDonut(contenedor, p) {
   });
   const fondo = `conic-gradient(${tramos.join(', ')})`;
 
+  // El canto: el mismo degradado con un velo negro al 45 % encima (igual que brightness(.55),
+  // pero sin usar filter, que en cada capa hace que el giro vaya a tirones)
+  const fondoCanto = `linear-gradient(rgba(0, 0, 0, .45), rgba(0, 0, 0, .45)), ${fondo}`;
+
   const disco = crear('div', 'donut3d__disco');
-  const CAPAS = 14;
+  // Pocas capas: cada una es una imagen que el navegador tiene que pintar y mover.
+  // 8 capas a 2,6 px dan el mismo grosor que antes (unos 18 px) con casi la mitad de trabajo
+  const CAPAS = 8;
   for (let k = CAPAS - 1; k >= 0; k--) {
     const capa = crear('div', 'donut3d__capa' + (k > 0 ? ' donut3d__capa--canto' : ''));
-    capa.style.background = fondo;
-    capa.style.transform = `translateZ(${-k * 1.5}px)`;   // cada capa, 1,5 px más abajo
+    capa.style.background = k > 0 ? fondoCanto : fondo;
+    capa.style.transform = `translateZ(${-k * 2.6}px)`;   // cada capa, 2,6 px más abajo
     disco.append(capa);
   }
   const escenario = crear('div', 'donut3d__escenario');
@@ -770,9 +826,8 @@ function dibujarTabla(el, p, semana) {
   cabecera.append(filaCabecera);
 
   const cuerpo = document.createElement('tbody');
-  filas.forEach((fila, f) => {
+  filas.forEach((fila) => {
     const tr = document.createElement('tr');
-    tr.style.setProperty('--i', f);          // para que las filas entren una detrás de otra
     fila.forEach((valor, i) => {
       const td = crear('td', numericas.includes(i) ? 'num' : '');
       if (i === t.estado) td.append(crear('span', `estado-mini estado-mini--${ESTADOS[valor] || 'info'}`, valor));
@@ -961,21 +1016,34 @@ function iniciarVentana3D() {
     espera = setTimeout(() => desplegar(true), 250);   // 250 ms encima = quiere verlo
   });
 
+  // El ratón puede mandar más movimientos que fotogramas pinta la pantalla.
+  // Guardamos solo el último y lo aplicamos una vez por fotograma (requestAnimationFrame)
+  let ultimo = null;
+  let pendiente = 0;
+
   figura.addEventListener('pointermove', (evento) => {
+    ultimo = evento;
+    if (!pendiente) pendiente = requestAnimationFrame(aplicarGiro);
+  });
+
+  function aplicarGiro() {
+    pendiente = 0;
     const caja = figura.getBoundingClientRect();
     // Posición del ratón de -0,5 (izquierda/arriba) a 0,5 (derecha/abajo)
-    const x = (evento.clientX - caja.left) / caja.width - 0.5;
-    const y = (evento.clientY - caja.top) / caja.height - 0.5;
+    const x = (ultimo.clientX - caja.left) / caja.width - 0.5;
+    const y = (ultimo.clientY - caja.top) / caja.height - 0.5;
     // Giro normal (ventana montada)
     marco.style.setProperty('--giro-y', `${x * 14}deg`);
     marco.style.setProperty('--giro-x', `${-y * 10}deg`);
     // Giro en el despiece: más amplio, para "rodear" las capas con el ratón
     marco.style.setProperty('--giro-y-d', `${x * 30}deg`);
     marco.style.setProperty('--giro-x-d', `${-y * 12}deg`);
-  });
+  }
 
   figura.addEventListener('pointerleave', () => {
     clearTimeout(espera);
+    cancelAnimationFrame(pendiente);   // que un giro pendiente no llegue después de soltar
+    pendiente = 0;
     if (!fijada) desplegar(false);
     ['--giro-y', '--giro-x', '--giro-y-d', '--giro-x-d'].forEach((v) => marco.style.removeProperty(v));
   });
@@ -1008,23 +1076,38 @@ function iniciarInclinables() {
     ['--rx', '--ry', '--mx', '--my'].forEach((v) => elemento.style.removeProperty(v));
   }
 
+  // Igual que en la maqueta 3D: como mucho un cálculo por fotograma
+  let ultimo = null;
+  let pendiente = 0;
+
   document.addEventListener('pointermove', (evento) => {
-    const elemento = evento.target.closest(SELECTOR_INCLINABLES);
+    ultimo = evento;
+    if (!pendiente) pendiente = requestAnimationFrame(inclinar);
+  }, { passive: true });
+
+  function inclinar() {
+    pendiente = 0;
+    const elemento = ultimo.target.closest(SELECTOR_INCLINABLES);
     if (elemento !== actual) { soltar(actual); actual = elemento; }
     if (!elemento) return;
 
     const [, grados] = INCLINABLES.find(([selector]) => elemento.matches(selector));
     const caja = elemento.getBoundingClientRect();
-    const x = (evento.clientX - caja.left) / caja.width;    // 0 (izquierda) a 1 (derecha)
-    const y = (evento.clientY - caja.top) / caja.height;    // 0 (arriba) a 1 (abajo)
+    const x = (ultimo.clientX - caja.left) / caja.width;    // 0 (izquierda) a 1 (derecha)
+    const y = (ultimo.clientY - caja.top) / caja.height;    // 0 (arriba) a 1 (abajo)
     elemento.style.setProperty('--ry', `${(x - 0.5) * grados}deg`);
     elemento.style.setProperty('--rx', `${(0.5 - y) * grados * 0.75}deg`);
     elemento.style.setProperty('--mx', `${x * 100}%`);
     elemento.style.setProperty('--my', `${y * 100}%`);
-  });
+  }
 
   // Si el ratón sale de la ventana del navegador, soltamos la tarjeta
-  document.documentElement.addEventListener('pointerleave', () => { soltar(actual); actual = null; });
+  document.documentElement.addEventListener('pointerleave', () => {
+    cancelAnimationFrame(pendiente);
+    pendiente = 0;
+    soltar(actual);
+    actual = null;
+  });
 }
 
 /* -------------------------------------------------------------------------
@@ -1130,6 +1213,9 @@ function iniciarEnlacesInteres() {
 /* -------------------------------------------------------------------------
    AYUDANTES (funciones pequeñas que usamos varias veces)
    ------------------------------------------------------------------------- */
+
+// La misma curva que --curva en el CSS, para las animaciones que lanzamos desde JS
+const CURVA = 'cubic-bezier(.2, .8, .2, 1)';
 
 // ¿Ha pedido la persona en su sistema que haya menos animaciones?
 function reducirMovimiento() {
