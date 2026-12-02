@@ -72,7 +72,7 @@
             <a href="#demo" class="boton boton--borde">Ver la demo interactiva</a>
           </div>
           <ul class="chips" aria-label="Sectores">
-            <li>Talleres</li><li>Peluquerías y estética</li><li>Clínicas y fisios</li><li>Tiendas</li><li>Restaurantes</li><li>Academias</li>
+            <li>Talleres</li><li>Peluquerías y estética</li><li>Clínicas y fisios</li><li>Tiendas</li><li>Restaurantes</li><li>Academias</li><li>Gimnasios</li>
           </ul>
         </div>
 
@@ -296,25 +296,26 @@
           <button class="pildora" type="button" data-sector="tienda" aria-pressed="false">Tiendas</button>
           <button class="pildora" type="button" data-sector="hosteleria" aria-pressed="false">Restaurantes y bares</button>
           <button class="pildora" type="button" data-sector="academia" aria-pressed="false">Academias</button>
+          <button class="pildora" type="button" data-sector="gimnasio" aria-pressed="false">Gimnasios</button>
         </div>
 
         <!-- Cada módulo lleva en data-sectores la lista de sectores para los que se recomienda -->
         <ul class="modulos" aria-live="polite">
-          <li class="modulo" data-sectores="taller estetica clinica tienda academia"><h3>Clientes y fichas</h3><p>Datos de contacto e historial de cada cliente.</p></li>
-          <li class="modulo" data-sectores="estetica clinica hosteleria academia"><h3>Citas y reservas</h3><p>Agenda por día y por persona, sin solapes.</p></li>
+          <li class="modulo" data-sectores="taller estetica clinica tienda academia gimnasio"><h3>Clientes y fichas</h3><p>Datos de contacto e historial de cada cliente.</p></li>
+          <li class="modulo" data-sectores="estetica clinica hosteleria academia gimnasio"><h3>Citas y reservas</h3><p>Agenda por día y por persona, sin solapes.</p></li>
           <li class="modulo" data-sectores="taller"><h3>Órdenes de trabajo</h3><p>Cada trabajo con su estado, tareas y materiales.</p></li>
           <li class="modulo" data-sectores="taller tienda"><h3>Presupuestos</h3><p>Crea, envía y convierte en trabajo cuando se aceptan.</p></li>
           <li class="modulo" data-sectores="taller estetica tienda hosteleria"><h3>Inventario y stock</h3><p>Existencias, mínimos y avisos cuando algo se acaba.</p></li>
           <li class="modulo" data-sectores="taller tienda hosteleria"><h3>Proveedores y pedidos</h3><p>Dónde compras cada cosa y qué está pendiente de llegar.</p></li>
-          <li class="modulo" data-sectores="taller estetica clinica tienda academia"><h3>Cobros y deudores</h3><p>Pagos, cobros parciales y quién te debe dinero.</p></li>
-          <li class="modulo" data-sectores="taller estetica clinica academia"><h3>Recordatorios a clientes</h3><p>Avisos de citas, revisiones o renovaciones.</p></li>
-          <li class="modulo" data-sectores="taller estetica clinica hosteleria"><h3>Equipo y horarios</h3><p>Quién hace cada trabajo y cuántas horas dedica.</p></li>
-          <li class="modulo" data-sectores="taller estetica clinica tienda hosteleria academia"><h3>Exportación para el gestor</h3><p>Descarga tus datos en CSV para la gestoría.</p></li>
-          <li class="modulo" data-sectores="taller estetica clinica tienda hosteleria academia"><h3>Paneles de datos</h3><p>Tus números clave y gráficas, siempre al día.</p></li>
-          <li class="modulo" data-sectores="taller estetica clinica tienda hosteleria academia"><h3>Copias de seguridad</h3><p>Copias automáticas y cifradas de tus datos.</p></li>
-          <li class="modulo modulo--proximamente" data-sectores="taller estetica clinica tienda academia"><h3>Facturación</h3><p>Genera la factura cuando el trabajo esté listo.</p></li>
+          <li class="modulo" data-sectores="taller estetica clinica tienda academia gimnasio"><h3>Cobros y deudores</h3><p>Pagos, cobros parciales y quién te debe dinero.</p></li>
+          <li class="modulo" data-sectores="taller estetica clinica academia gimnasio"><h3>Recordatorios a clientes</h3><p>Avisos de citas, revisiones o renovaciones.</p></li>
+          <li class="modulo" data-sectores="taller estetica clinica hosteleria gimnasio"><h3>Equipo y horarios</h3><p>Quién hace cada trabajo y cuántas horas dedica.</p></li>
+          <li class="modulo" data-sectores="taller estetica clinica tienda hosteleria academia gimnasio"><h3>Exportación para el gestor</h3><p>Descarga tus datos en CSV para la gestoría.</p></li>
+          <li class="modulo" data-sectores="taller estetica clinica tienda hosteleria academia gimnasio"><h3>Paneles de datos</h3><p>Tus números clave y gráficas, siempre al día.</p></li>
+          <li class="modulo" data-sectores="taller estetica clinica tienda hosteleria academia gimnasio"><h3>Copias de seguridad</h3><p>Copias automáticas y cifradas de tus datos.</p></li>
+          <li class="modulo modulo--proximamente" data-sectores="taller estetica clinica tienda academia gimnasio"><h3>Facturación</h3><p>Genera la factura cuando el trabajo esté listo.</p></li>
           <li class="modulo modulo--proximamente" data-sectores="taller clinica"><h3>Fotos y documentos</h3><p>Adjunta fotos o archivos a cada cliente o trabajo.</p></li>
-          <li class="modulo modulo--proximamente" data-sectores="taller estetica clinica tienda hosteleria academia"><h3>App móvil</h3><p>Consulta y actualiza desde el móvil.</p></li>
+          <li class="modulo modulo--proximamente" data-sectores="taller estetica clinica tienda hosteleria academia gimnasio"><h3>App móvil</h3><p>Consulta y actualiza desde el móvil.</p></li>
         </ul>
         <p class="pie-seccion">¿Echas algo en falta? Lo construimos para ti en el plan a medida.</p>
       </div>
@@ -642,7 +643,7 @@
         <div class="faq">
           <details open>
             <summary>¿Sirve para mi tipo de negocio?</summary>
-            <p>Junto con nuestra base de funcionalidades y tus peticiones, adaptamos el software a todo tipo de sectores: peluquerías, clínicas, tiendas, restaurantes, academias… Cuéntanos tu caso y te decimos qué funciones encajan.</p>
+            <p>Junto con nuestra base de funcionalidades y tus peticiones, adaptamos el software a todo tipo de sectores: peluquerías, clínicas, tiendas, restaurantes, academias, gimnasios… Cuéntanos tu caso y te decimos qué funciones encajan.</p>
           </details>
           <details>
             <summary>¿Necesito instalar algo?</summary>
